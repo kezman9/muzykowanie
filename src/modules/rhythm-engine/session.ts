@@ -111,7 +111,9 @@ export class RhythmSession {
     }
 
     const deviation = Math.round(Math.min(MAX_DEVIATION, this.deviation(note)));
-    const grade = gradeFor(deviation, this.options.feedback);
+    const measured = gradeFor(deviation, this.options.feedback);
+    // Skoro piosenka czeka, namysł nie jest błędem.
+    const grade = this.options.wait && measured === 'late' ? 'almost' : measured;
     const j = this.judged[best]!;
     j.grade = grade;
     j.deviation = deviation;

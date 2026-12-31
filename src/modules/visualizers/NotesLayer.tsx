@@ -17,9 +17,9 @@ export interface NotesLayerProps {
 }
 
 const colorOf = (note: ArrNote) => (note.pitch === null ? DRUMS[note.key]!.color : NOTE_COLORS[note.pitch]!);
-/** Na gitarze najważniejszy jest próg, więc gdy dziecko go wybiera, nuta pokazuje jego numer. */
+/** Na gitarze najważniejszy jest próg, więc gdy trzeba go wybrać, nuta pokazuje jego numer. */
 const textOf = (note: ArrNote) =>
-  note.fret !== undefined ? String(note.fret) : note.pitch === null ? '' : NOTE_NAMES[note.pitch]!;
+  note.fret ?String(note.fret) : note.pitch === null ? '' : NOTE_NAMES[note.pitch]!;
 
 function Ball({ x, y, r, note }: { x: number; y: number; r: number; note: ArrNote }) {
   return (
@@ -45,7 +45,7 @@ function ComingNote({ instrument, note, p }: { instrument: InstrumentId; note: A
   }
   if (instrument === 'guitar') {
     // Fala biegnie po strunie od gryfu do miejsca szarpnięcia.
-    const at = STRING.pluck + p * (STRING.right - STRING.pluck - 20);
+    const at = STRING.pluck + p * (STRING.right - STRING.pluck - 110);
     const wave = Array.from({ length: 4 }, (_, i) => `q9 ${i % 2 ? 17 : -17} 18 0`).join(' ');
     return (
       <>
@@ -57,10 +57,12 @@ function ComingNote({ instrument, note, p }: { instrument: InstrumentId; note: A
   const r = keyRadius(instrument, note.key);
   const ring = <circle cx={x} cy={y} r={r * (1 + p * 0.9)} fill="none" stroke="#fff" strokeWidth={5 + (1 - p) * 5} opacity={1 - p * 0.75} />;
   if (instrument !== 'drums') return p < 0.6 ? ring : null;
-  const tip = { x: x + 14, y: y - p * 210 };
+  // Tylko najbliższe uderzenia, bo przy gęstym rytmie pałeczki zasłaniają bębny.
+  if (p > 0.5) return null;
+  const tip = { x: x + 14, y: y - p * 260 };
   return (
-    <g pointerEvents="none">
-      {ring}
+    <g pointerEvents="none" opacity={Math.min(1, (0.5 - p) * 8)}>
+      {p < 0.25 && ring}
       <line x1={tip.x + 14} y1={tip.y - 14} x2={tip.x + 84} y2={tip.y - 84} stroke={INK} strokeWidth="19" strokeLinecap="round" />
       <line x1={tip.x + 14} y1={tip.y - 14} x2={tip.x + 84} y2={tip.y - 84} stroke="#f0c684" strokeWidth="11" strokeLinecap="round" />
       <circle cx={tip.x} cy={tip.y} r="21" fill={colorOf(note)} stroke={INK} strokeWidth="4" />

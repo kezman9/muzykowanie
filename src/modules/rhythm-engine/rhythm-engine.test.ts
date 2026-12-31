@@ -77,7 +77,7 @@ describe('piosenka, która czeka', () => {
     expect(s.position).toBe(0);
     expect(s.waiting).toBe(true);
     expect(s.press(1)).toEqual({ type: 'extra' });
-    expect(s.press(0)).toMatchObject({ type: 'hit', grade: 'late' });
+    expect(s.press(0)).toMatchObject({ type: 'hit', grade: 'almost', deviation: 2000 });
     s.advance(100);
     expect(s.position).toBe(100);
   });

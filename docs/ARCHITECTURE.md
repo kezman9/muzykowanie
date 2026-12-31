@@ -50,5 +50,7 @@ Odchylenie = moment dotknięcia − moment nuty − kompensacja opóźnienia.
 | Za szybko / Za wolno | do 380 ms | 0,5 |
 | Pominięta | później | 0 |
 
+Podświetlenie klawisza pojawia się dopiero w oknie „W sam raz”, więc zawsze znaczy „teraz”.
+Na poziomie łatwym piosenka czeka, dlatego zwłoka daje „Prawie!” zamiast „Za wolno”.
 Progi i teksty można zmienić w Ustawieniach. Dodatkowe, błędne dotknięcia lekko obniżają
 dokładność. Na saksofonie i flecie liczy się też długość trzymania.

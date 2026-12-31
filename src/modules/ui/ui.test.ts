@@ -42,6 +42,29 @@ describe('granie', () => {
     expect(r.accuracy).toBe(100);
   });
 
+  it.each(LEVELS.map((l) => l.id))('%s: dziecko, które słucha podpowiedzi, dostaje komplet', (level) => {
+    for (const { id, keys } of INSTRUMENTS) {
+      const { player } = setup(id, level);
+      const down: number[] = [];
+      while (!player.finished) {
+        player.frame(16);
+        down.splice(0).forEach(player.release);
+        // Podświetlony próg, który już trzymamy, trzeba puścić.
+        const fret = player.hintFret;
+        if (fret && fret === player.fret && level === 'hard') player.fretUp(fret);
+        else if (fret) player.fretDown(fret);
+        const mask = player.hintMask;
+        for (let key = 0; key < keys; key++) {
+          if (!(mask & (1 << key))) continue;
+          player.press(key);
+          if (!INSTRUMENTS.find((i) => i.id === id)!.hold) down.push(key);
+        }
+      }
+      expect(player.result().counts.perfect, id).toBe(player.result().total);
+      expect(player.result().extras, id).toBe(0);
+    }
+  });
+
   it('każda piosenka się kończy', () => {
     for (const song of SONGS) {
       const { player } = setup('flute', 'hard', 'play', song.id);

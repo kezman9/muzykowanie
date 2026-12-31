@@ -45,6 +45,7 @@ const BACKDROPS: Record<InstrumentId, ReactNode> = {
       <path d="M50 230 C36 82 130 34 268 46 C372 56 396 88 492 74 C606 56 666 106 666 208 C666 312 606 366 492 346 C396 330 372 416 268 428 C126 438 62 374 50 230Z" fill="#ffbb66" />
       <circle cx="430" cy="210" r="98" fill="#5d2e1e" stroke="#c46a2a" strokeWidth="12" />
       <rect x="66" y="36" width="20" height="404" rx="10" fill="#7a4526" stroke={INK} strokeWidth="4" />
+      <rect x="642" y="36" width="20" height="404" rx="10" fill="#7a4526" stroke={INK} strokeWidth="4" />
     </>
   ),
   drums: (
@@ -97,8 +98,8 @@ function keyShape(instrument: InstrumentId, key: number, down: boolean): ReactNo
         <>
           <rect x={x - 48} y={222 + inset} width="96" height={236 - inset * 2} rx="30" fill={color} stroke={INK} strokeWidth="4" style={{ filter: 'brightness(.7)' }} />
           <rect x={x - 48} y={212 + inset + push} width="96" height={236 - inset * 2} rx="30" fill={color} stroke={INK} strokeWidth="4" />
-          <circle cx={x} cy={238 + inset + push} r="8" fill="#ffe9b0" stroke={INK} strokeWidth="3" />
-          <circle cx={x} cy={422 - inset + push} r="8" fill="#ffe9b0" stroke={INK} strokeWidth="3" />
+          <circle cx={x} cy={230 + inset + push} r="7" fill="#ffe9b0" stroke={INK} strokeWidth="3" />
+          <circle cx={x} cy={430 - inset + push} r="7" fill="#ffe9b0" stroke={INK} strokeWidth="3" />
         </>
       );
     }
@@ -154,7 +155,7 @@ function keyLabel(instrument: InstrumentId, key: number): ReactNode {
   const { x, y } = keyCenter(instrument, key);
   const hold = instrumentInfo(instrument).hold;
   return (
-    <text x={x} y={(instrument === 'piano' ? 396 : y) + (hold ? 15 : 17)} className="key-label" fontSize={hold ? 42 : 48} fill={INK} textAnchor="middle">
+    <text x={x} y={(instrument === 'piano' ? 396 : instrument === 'xylophone' ? 330 : y) + (hold ? 15 : 17)} className="key-label" fontSize={hold ? 42 : 48} fill={INK} textAnchor="middle">
       {NOTE_NAMES[key]}
     </text>
   );

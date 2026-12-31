@@ -25,6 +25,8 @@ type Audio = Pick<AudioEngine, 'note' | 'drum' | 'tick' | 'silence'>;
 
 /** Wyprzedzenie, z jakim planujemy dźwięki podkładu i podglądu. */
 const LOOKAHEAD_MS = 120;
+/** Próg trzeba wybrać przed szarpnięciem, więc jego podpowiedź jest wcześniej. */
+const FRET_AHEAD_MS = 800;
 const POP_MS = 850;
 export const LEAD_MS: Record<Level, number> = { easy: 2600, medium: 2200, hard: 1900 };
 
@@ -129,26 +131,27 @@ export class Player {
     return mask;
   }
 
-  /** Nuty, które dziecko powinno zagrać teraz. */
-  private get upcoming(): ArrNote[] {
+  /** Najbliższe nuty, jeśli wypadają w ciągu `ahead` ms. */
+  private upcoming(ahead: number): ArrNote[] {
     if (!this.session) return [];
-    const ahead = this.o.arrangement!.level === 'easy' ? 900 : 450;
     const first = this.notes.find((_, i) => !this.isDone(i));
     if (!first || first.t - this.position > ahead) return [];
     return this.notes.filter((n, i) => n.t === first.t && !this.isDone(i));
   }
+  /** Podświetlenie znaczy „teraz”: dotknięcie od razu po nim jest już idealne. */
   get hintMask(): number {
-    return this.upcoming.reduce((mask, n) => mask | (1 << n.key), 0);
+    const ahead = this.o.feedback.thresholds.perfect - this.o.latencyMs;
+    return this.upcoming(Math.max(0, ahead)).reduce((mask, n) => mask | (1 << n.key), 0);
   }
   /** Próg do pokazania: ustawiony przez dziecko albo, na łatwym poziomie i w podglądzie, przez aplikację. */
   get shownFret(): number {
     const auto = this.segment?.auto
       ? this.notes.findLast((n) => n.t <= this.autoPosition + 200)
-      : this.o.arrangement?.level === 'easy' ? this.upcoming[0] : undefined;
+      : this.o.arrangement?.level === 'easy' ? this.upcoming(FRET_AHEAD_MS)[0] : undefined;
     return auto ? (auto.fret ?? auto.autoFret ?? 0) : this.fret;
   }
   get hintFret(): number | null {
-    const need = this.upcoming.find((n) => n.fret !== undefined)?.fret;
+    const need = this.upcoming(FRET_AHEAD_MS).find((n) => n.fret !== undefined)?.fret;
     if (need === undefined || need === this.fret) return null;
     return need || this.fret;
   }
@@ -185,7 +188,8 @@ export class Player {
       // Na średnim poziomie próg działa na jedno szarpnięcie.
       if (this.o.arrangement!.level === 'medium' && this.notes[result.index]!.fret) this.fret = 0;
     } else if (result.type === 'wrongFret') {
-      this.pop(key, `Próg ${this.notes[result.index]!.fret || 'puść'}`, 'info');
+      const need = this.notes[result.index]!.fret;
+      this.pop(key, need ? `Próg ${need}` : 'Puść próg', 'info');
     }
   };
 

@@ -20,7 +20,7 @@ export function HomeScreen({ profile, onInstrument, onProfiles, onDuel, onStats,
   onSettings(): void;
 }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-3 p-4">
+    <main className="mx-auto flex h-dvh min-h-80 w-full max-w-5xl flex-col gap-3 p-4">
       <header className="flex flex-wrap items-center gap-2">
         <h1 className="grow text-3xl font-extrabold text-ink sm:text-4xl">Muzykowanie</h1>
         <Button onClick={onProfiles}>
@@ -31,11 +31,11 @@ export function HomeScreen({ profile, onInstrument, onProfiles, onDuel, onStats,
         <Button tone="sun" onClick={onStats}>Wyniki</Button>
         <Button onClick={onSettings}>Ustawienia</Button>
       </header>
-      <div className="grid grow auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid min-h-0 grow auto-rows-frgrid-cols-2 gap-3 sm:grid-cols-3">
         {INSTRUMENTS.map((i) => (
           <button key={i.id} type="button" onClick={() => onInstrument(i.id)}
-            className="chunky relative flex min-h-32 flex-col items-center justify-center rounded-3xl bg-card p-2 text-ink">
-            <InstrumentThumb id={i.id} className="max-h-48 min-h-0 w-full grow" />
+            className="chunky relative flex min-h-0 flex-col items-center justify-center overflow-hidden rounded-3xl bg-card p-2 text-ink">
+            <InstrumentThumb id={i.id} className="h-0 max-h-48 w-full grow" />
             <span className="flex items-center gap-2 text-xl font-extrabold">
               <Animal id={i.animal} className="size-11" />
               {i.name}
