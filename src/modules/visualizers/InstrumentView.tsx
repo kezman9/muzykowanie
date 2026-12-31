@@ -98,12 +98,12 @@ function blackShape(instrument: InstrumentId, key: number, down: boolean): React
     );
   }
   const top = instrument === 'piano' ? 250 : 206 + (key - WHITE_KEYS) * 9;
-  const height = instrument === 'piano' ? 104 : 88;
+  const height = instrument === 'piano' ? 104 : 62;
   return (
     <>
       <rect x={x - 31} y={top + 8} width="62" height={height} rx="12" fill={INK} />
       <rect x={x - 31} y={top + push} width="62" height={height} rx="12" fill={color} stroke={INK} strokeWidth="4" />
-      <rect x={x - 21} y={top + 8 + push} width="10" height={height - 44} rx="5" fill="#fff" opacity="0.25" />
+      <rect x={x - 21} y={top + 8 + push} width="10" height={height * 0.4} rx="5" fill="#fff" opacity="0.25" />
     </>
   );
 }
@@ -186,7 +186,7 @@ function keyLabel(instrument: InstrumentId, key: number, base: Base): ReactNode 
   const hold = instrumentInfo(instrument).hold;
   const name = pitchName(pitchOfKey(key, base));
   if (key >= WHITE_KEYS) {
-    const at = hold ? y : instrument === 'piano' ? 330 : 262 + (key - WHITE_KEYS) * 9;
+    const at = hold ? y : instrument === 'piano' ? 330 : 246 + (key - WHITE_KEYS) * 9;
     return (
       <text x={x} y={at + 10} className="key-label" fontSize={name.length > 1 ? 25 : 32} fill="#fff" textAnchor="middle">{name}</text>
     );
