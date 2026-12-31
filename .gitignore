@@ -1,0 +1,11 @@
+node_modules
+dist
+dev-dist
+coverage
+*.log
+*.tsbuildinfo
+
+# sekrety nigdy nie trafiają do repo
+.env
+.env.*
+.claude/settings.local.json

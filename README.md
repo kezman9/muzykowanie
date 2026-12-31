@@ -1,0 +1,26 @@
+# Muzykowanie
+
+Leśna orkiestra dla dzieci: pianino, ksylofon, gitara, perkusja, saksofon i flet.
+Aplikacja działa w przeglądarce, po polsku i bez reklam.
+
+**Zagraj:** https://kezman9.github.io/muzykowanie/
+
+Na tablecie z Androidem otwórz adres w Chrome i wybierz z menu „Dodaj do ekranu głównego”.
+
+## Co potrafi
+
+- swobodne granie na sześciu instrumentach,
+- 19 melodii z domeny publicznej, każda w trzech układach,
+- podgląd piosenki i tryb „Powtarzaj za mną”,
+- gra we dwoje z porównaniem wyników,
+- profile dzieci i statystyki zapisane tylko na urządzeniu.
+
+## Dla programistów
+
+```
+npm install
+npm run dev
+```
+
+Opis budowy: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/MODULES.md](docs/MODULES.md).
+Każdy push do `main` uruchamia testy i publikuje stronę.

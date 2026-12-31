@@ -1,0 +1,209 @@
+import { memo, type PointerEvent, type ReactNode } from 'react';
+import {
+  DRUMS, GUITAR_STRING_COLORS, GUITAR_STRING_NAMES, instrumentInfo, NOTE_COLORS, NOTE_NAMES, type InstrumentId,
+} from '../core';
+import { FRETS, FRET_Y, HIT_Y, keyCenter, keyRadius, LANE, STRING, VIEW } from './geometry';
+
+export interface InstrumentViewProps {
+  instrument: InstrumentId;
+  /** Wciśnięte klawisze jako maska bitowa, dzięki czemu `memo` działa. */
+  pressedMask: number;
+  /** Klawisze do zagrania teraz, jako maska bitowa. */
+  hintMask: number;
+  fret: number;
+  hintFret: number | null;
+  labels: boolean;
+  onPress(key: number): void;
+  onRelease(key: number): void;
+  onFretDown(fret: number): void;
+  onFretUp(fret: number): void;
+}
+
+const INK = '#3b2a20';
+const has = (mask: number, bit: number) => (mask & (1 << bit)) !== 0;
+
+const RAMP = Array.from({ length: 8 }, (_, i) => keyCenter('sax', i));
+const SAX_TUBE = `M${RAMP[0]!.x - 20} ${RAMP[0]!.y} ${RAMP.map((p) => `L${p.x} ${p.y}`).join(' ')} L945 145`;
+
+const BACKDROPS: Record<InstrumentId, ReactNode> = {
+  piano: (
+    <>
+      <rect x="18" y="238" width="964" height="236" rx="34" fill="#8b4a2f" stroke={INK} strokeWidth="5" />
+      <rect x="30" y="247" width="940" height="214" rx="22" fill="#5d2e1e" />
+    </>
+  ),
+  xylophone: (
+    <>
+      <path d="M22 208 Q20 200 30 200 L968 262 Q982 263 982 276 L982 396 Q982 408 968 410 L36 474 Q20 475 20 460Z" fill="#c98549" stroke={INK} strokeWidth="5" />
+      <path d="M36 252 L968 296 M36 420 L968 374" stroke="#8b5630" strokeWidth="13" strokeLinecap="round" />
+    </>
+  ),
+  guitar: (
+    <>
+      <path d="M640 150 L985 165 L985 252 L640 266Z" fill="#7a4526" stroke={INK} strokeWidth="5" />
+      <path d="M30 230 C10 60 120 10 270 24 C380 36 400 66 490 52 C620 30 690 90 690 208 C690 330 620 392 490 368 C400 352 380 440 270 450 C110 462 45 390 30 230Z" fill="#ef9a45" stroke={INK} strokeWidth="6" />
+      <path d="M50 230 C36 82 130 34 268 46 C372 56 396 88 492 74 C606 56 666 106 666 208 C666 312 606 366 492 346 C396 330 372 416 268 428 C126 438 62 374 50 230Z" fill="#ffbb66" />
+      <circle cx="430" cy="210" r="98" fill="#5d2e1e" stroke="#c46a2a" strokeWidth="12" />
+      <rect x="66" y="36" width="20" height="404" rx="10" fill="#7a4526" stroke={INK} strokeWidth="4" />
+    </>
+  ),
+  drums: (
+    <g stroke={INK} strokeWidth="9" strokeLinecap="round" opacity="0.55">
+      <path d="M130 205 V455 M130 420 L85 462 M130 420 L160 458" />
+      <path d="M800 132 V300 M430 420 L405 474 M590 420 L615 474" />
+    </g>
+  ),
+  sax: (
+    <>
+      <path d={SAX_TUBE} fill="none" stroke={INK} strokeWidth="136" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={`M150 395 C40 400 30 330 60 230`} fill="none" stroke={INK} strokeWidth="96" />
+      <path d={`M150 395 C40 400 30 330 60 230`} fill="none" stroke="#f5b52e" strokeWidth="86" />
+      <path d={SAX_TUBE} fill="none" stroke="#f5b52e" strokeWidth="126" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={SAX_TUBE} fill="none" stroke="#ffd766" strokeWidth="26" strokeLinejoin="round" strokeLinecap="round" transform="translate(0 -44)" />
+      <ellipse cx="92" cy="190" rx="86" ry="44" fill="#f5b52e" stroke={INK} strokeWidth="5" transform="rotate(-8 92 190)" />
+      <ellipse cx="92" cy="188" rx="64" ry="28" fill="#9b5a12" stroke={INK} strokeWidth="4" transform="rotate(-8 92 188)" />
+      <rect x="925" y="92" width="34" height="104" rx="14" fill="#7a4526" stroke={INK} strokeWidth="5" />
+      <path d="M958 108 L994 122 L994 158 L958 180Z" fill="#3b2a20" />
+    </>
+  ),
+  flute: (
+    <>
+      <path d="M150 182 H935 Q972 182 972 222 V352 Q972 392 935 392 H150 L104 360 V214Z" fill="#7bc6a4" stroke={INK} strokeWidth="6" />
+      <path d="M160 200 H930" stroke="#b9ead4" strokeWidth="14" strokeLinecap="round" />
+      <path d="M112 226 L28 248 Q14 254 14 268 V306 Q14 320 28 326 L112 348Z" fill="#ffcf70" stroke={INK} strokeWidth="6" />
+      <rect x="62" y="262" width="34" height="50" rx="7" fill="#7a4526" stroke={INK} strokeWidth="4" />
+      <rect x="112" y="196" width="26" height="182" rx="12" fill="#ff8a5c" stroke={INK} strokeWidth="5" />
+      <rect x="944" y="172" width="34" height="230" rx="14" fill="#ff8a5c" stroke={INK} strokeWidth="5" />
+    </>
+  ),
+};
+
+function keyShape(instrument: InstrumentId, key: number, down: boolean): ReactNode {
+  const { x, y } = keyCenter(instrument, key);
+  const r = keyRadius(instrument, key);
+  const color = NOTE_COLORS[key % 8];
+  const push = down ? 8 : 0;
+  switch (instrument) {
+    case 'piano':
+      return (
+        <>
+          <path d={`M${x - 53} 252 H${x + 53} V436 Q${x + 53} 458 ${x + 31} 458 H${x - 31} Q${x - 53} 458 ${x - 53} 436Z`} fill={color} style={{ filter: 'brightness(.68)' }} />
+          <path d={`M${x - 53} 252 H${x + 53} V${420 + push} Q${x + 53} ${442 + push} ${x + 31} ${442 + push} H${x - 31} Q${x - 53} ${442 + push} ${x - 53} ${420 + push}Z`} fill={color} />
+        </>
+      );
+    case 'xylophone': {
+      const inset = key * 9;
+      return (
+        <>
+          <rect x={x - 48} y={222 + inset} width="96" height={236 - inset * 2} rx="30" fill={color} stroke={INK} strokeWidth="4" style={{ filter: 'brightness(.7)' }} />
+          <rect x={x - 48} y={212 + inset + push} width="96" height={236 - inset * 2} rx="30" fill={color} stroke={INK} strokeWidth="4" />
+          <circle cx={x} cy={238 + inset + push} r="8" fill="#ffe9b0" stroke={INK} strokeWidth="3" />
+          <circle cx={x} cy={422 - inset + push} r="8" fill="#ffe9b0" stroke={INK} strokeWidth="3" />
+        </>
+      );
+    }
+    case 'guitar':
+      return (
+        <>
+          <rect x={STRING.left} y={y - r} width={STRING.right - STRING.left} height={STRING.height} fill="transparent" />
+          <line x1="76" x2="972" y1={y} y2={166 + key * 17} stroke="transparent" />
+          <line x1="76" x2="652" y1={y} y2={y} stroke={INK} strokeWidth={15 - key} strokeLinecap="round" />
+          <line x1="76" x2="652" y1={y} y2={y} stroke={GUITAR_STRING_COLORS[key]} strokeWidth={10 - key} strokeLinecap="round" className={down ? 'string-ring' : undefined} />
+        </>
+      );
+    case 'drums': {
+      const drum = DRUMS[key]!;
+      const cymbal = drum.id === 'hihat' || drum.id === 'crash';
+      return cymbal ? (
+        <>
+          <ellipse cx={x} cy={y + 8} rx={r} ry={r * 0.9} fill="#a86c12" stroke={INK} strokeWidth="4" />
+          <ellipse cx={x} cy={y + push / 2} rx={r} ry={r * 0.9} fill={drum.color} stroke={INK} strokeWidth="4" />
+          <ellipse cx={x} cy={y + push / 2} rx={r * 0.66} ry={r * 0.58} fill="none" stroke="#fff" strokeWidth="4" opacity="0.5" />
+          <circle cx={x} cy={y + push / 2} r="13" fill="#8a5210" stroke={INK} strokeWidth="4" />
+        </>
+      ) : (
+        <>
+          <circle cx={x} cy={y + 14} r={r} fill={drum.color} stroke={INK} strokeWidth="5" style={{ filter: 'brightness(.62)' }} />
+          <circle cx={x} cy={y + push} r={r} fill={drum.color} stroke={INK} strokeWidth="5" />
+          <circle cx={x} cy={y + push} r={r * 0.78} fill="#fffaf0" stroke={INK} strokeWidth="3" />
+          <circle cx={x} cy={y + push} r={r * 0.42} fill={drum.color} opacity="0.35" />
+        </>
+      );
+    }
+    case 'sax':
+    case 'flute':
+      return (
+        <>
+          <circle cx={x} cy={y + 9} r={r} fill={color} stroke={INK} strokeWidth="4" style={{ filter: 'brightness(.65)' }} />
+          <circle cx={x} cy={y + push} r={r} fill={color} stroke={INK} strokeWidth="4" />
+          <circle cx={x} cy={y + push} r={r * 0.68} fill="#fff" opacity="0.38" />
+        </>
+      );
+  }
+}
+
+function keyLabel(instrument: InstrumentId, key: number): ReactNode {
+  if (instrument === 'drums') return null;
+  if (instrument === 'guitar') {
+    return (
+      <text x="106" y={keyCenter(instrument, key).y - 9} className="key-label" fontSize="22" fill={INK}>
+        {GUITAR_STRING_NAMES[key]}
+      </text>
+    );
+  }
+  const { x, y } = keyCenter(instrument, key);
+  const hold = instrumentInfo(instrument).hold;
+  return (
+    <text x={x} y={(instrument === 'piano' ? 396 : y) + (hold ? 15 : 17)} className="key-label" fontSize={hold ? 42 : 48} fill={INK} textAnchor="middle">
+      {NOTE_NAMES[key]}
+    </text>
+  );
+}
+
+const keyName = (instrument: InstrumentId, key: number) =>
+  instrument === 'drums' ? DRUMS[key]!.name : instrument === 'guitar' ? `Struna ${GUITAR_STRING_NAMES[key]}` : `Dźwięk ${NOTE_NAMES[key]}`;
+
+export const InstrumentView = memo(function InstrumentView(props: InstrumentViewProps) {
+  const { instrument, pressedMask, hintMask, fret, hintFret, labels, onPress, onRelease, onFretDown, onFretUp } = props;
+  const start = (action: () => void) => (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    action();
+  };
+
+  return (
+    <g>
+      {BACKDROPS[instrument]}
+      {instrument === 'guitar' &&
+        FRETS.map((x, i) => {
+          const n = i + 1;
+          const active = fret === n;
+          const release = () => onFretUp(n);
+          return (
+            <g key={n} role="button" aria-label={`Próg ${n}`} aria-pressed={active} className={hintFret === n ? 'key hint' : 'key'}
+              onPointerDown={start(() => onFretDown(n))} onPointerUp={release} onPointerCancel={release}>
+              <rect x={x - 47} y={FRET_Y - 95} width="94" height="190" fill="transparent" />
+              <circle cx={x} cy={FRET_Y + 7} r="41" fill="#8f2f5a" stroke={INK} strokeWidth="4" />
+              <circle cx={x} cy={FRET_Y + (active ? 6 : 0)} r="41" fill={active ? '#ffe14d' : '#ff6fa3'} stroke={INK} strokeWidth="4" className="hint-shape" />
+              <text x={x} y={FRET_Y + 15 + (active ? 6 : 0)} className="key-label" fontSize="42" fill={INK} textAnchor="middle">{n}</text>
+            </g>
+          );
+        })}
+      {Array.from({ length: instrumentInfo(instrument).keys }, (_, key) => {
+        const release = () => onRelease(key);
+        return (
+          <g key={key} role="button" aria-label={keyName(instrument, key)} data-key={key}
+            className={has(hintMask, key) ? 'key hint' : 'key'}
+            onPointerDown={start(() => onPress(key))} onPointerUp={release} onPointerCancel={release}>
+            {keyShape(instrument, key, has(pressedMask, key))}
+            {labels && keyLabel(instrument, key)}
+          </g>
+        );
+      })}
+      {(instrument === 'piano' || instrument === 'xylophone') && (
+        <line x1={LANE.x - 10} x2={VIEW.width - 30} y1={HIT_Y[instrument]} y2={HIT_Y[instrument]} stroke="#fff" strokeWidth="6" strokeDasharray="2 14" strokeLinecap="round" opacity="0.9" />
+      )}
+    </g>
+  );
+});
