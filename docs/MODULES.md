@@ -6,7 +6,7 @@ Testy jednego modułu: `npx vitest run src/modules/<nazwa>`.
 | Moduł | Odpowiada za | Może importować |
 |---|---|---|
 | `core` | dźwięki, instrumenty, poziomy, strój gitary, bezpieczny zapis w `localStorage` | nic |
-| `songs` | katalog 38 piosenek i grupy tematyczne, trzy poziomy, układy na instrumenty, walidacja | `core` |
+| `songs` | katalog 43 piosenek i grupy tematyczne, trzy poziomy, układy na instrumenty, walidacja | `core` |
 | `audio-synth` | barwy sześciu instrumentów w Web Audio API, planowanie dźwięków | `core` |
 | `rhythm-engine` | ocena trafień, czekanie na dziecko, progi i etykiety, wynik | `core` |
 | `visualizers` | rysunki instrumentów i zwierzątek, nadchodzące nuty | `core`, `songs` |
@@ -17,7 +17,8 @@ Testy jednego modułu: `npx vitest run src/modules/<nazwa>`.
 ## Zapis piosenek
 
 Melodia to tekst: litera dźwięku i długość, np. `c1 c1 g1 g1 a1 a1 g2`.
-Małe `c`–`h` to dolna oktawa, wielkie `C` to górne C, a `-` to pauza.
+Małe `c`–`h` to dolna oktawa, wielkie `C D E` to górne dźwięki, `cis dis fis gis b` to czarne
+klawisze, a `-` to pauza. Pole `base` przesuwa początek klawiatury na D lub E.
 Długość liczona jest w jednostkach piosenki, a `beat` mówi, ile jednostek ma jedno uderzenie.
 
 ## Poziomy

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { INSTRUMENTS, instrumentInfo, levelName, LEVELS, type AnimalId, type InstrumentId, type Level } from '../core';
 import { compareResults, duelSets, type DuelMode, type PlaySet } from '../duel-mode';
 import type { SessionResult } from '../rhythm-engine';
-import { songById, SONGS } from '../songs';
+import { songById, songsForLevel } from '../songs';
 import type { Profile } from '../stats';
 import { Animal } from '../visualizers';
 import { Button, Card, Choice, Screen } from './components';
@@ -29,7 +29,7 @@ function SetPicker({ title, value, onChange }: { title: string; value: PlaySet; 
       <h2 className="text-xl font-extrabold">{title}</h2>
       <label className="font-semibold">Piosenka
         <select className={field} value={value.songId} onChange={(e) => onChange({ ...value, songId: e.target.value })}>
-          {SONGS.map((s) => <option key={s.id} value={s.id}>{s.icon} {s.title}</option>)}
+          {songsForLevel(value.level).map((s) => <option key={s.id} value={s.id}>{s.icon} {s.title}</option>)}
         </select>
       </label>
       <label className="font-semibold">Instrument
@@ -38,7 +38,11 @@ function SetPicker({ title, value, onChange }: { title: string; value: PlaySet; 
         </select>
       </label>
       <label className="font-semibold">Poziom
-        <select className={field} value={value.level} onChange={(e) => onChange({ ...value, level: e.target.value as Level })}>
+        <select className={field} value={value.level} onChange={(e) => {
+          const level = e.target.value as Level;
+          const songs = songsForLevel(level);
+          onChange({ ...value, level, songId: songs.some((s) => s.id === value.songId) ? value.songId : songs[0]!.id });
+        }}>
           {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>
       </label>

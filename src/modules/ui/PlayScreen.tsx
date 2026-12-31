@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { AudioEngine } from '../audio-synth';
-import { instrumentInfo, levelName, type InstrumentId } from '../core';
+import { blackKeys, instrumentInfo, levelName, WHITE_KEYS, type InstrumentId } from '../core';
 import type { PlaySet } from '../duel-mode';
 import type { SessionResult } from '../rhythm-engine';
 import { arrange, songById } from '../songs';
@@ -12,6 +12,8 @@ import type { Settings } from './settings';
 export const audio = new AudioEngine();
 
 const KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK'];
+/** Rząd liter nad białymi klawiszami, tak jak czarne klawisze na pianinie. */
+const BLACK_KEYS = ['KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI'];
 const FRET_KEYS = ['Digit1', 'Digit2', 'Digit3'];
 const TONE_COLORS = { perfect: '#1fa84a', almost: '#2f7fe0', early: '#e06a00', late: '#e06a00', miss: '#7a6a80', info: '#b0307a' };
 
@@ -37,18 +39,22 @@ function usePlayer(options: Omit<PlayerOptions, 'audio'>, paused: boolean): Play
 
   useEffect(() => {
     if (paused) return;
-    const { keys } = instrumentInfo(options.instrument);
+    const keys = [...Array(instrumentInfo(options.instrument).keys).keys(), ...(player.blacks ? blackKeys(player.base) : [])];
+    const keyOf = (code: string) => {
+      const black = BLACK_KEYS.indexOf(code);
+      return black >= 0 ? WHITE_KEYS + black : KEYS.indexOf(code);
+    };
     const down = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const key = KEYS.indexOf(e.code);
+      const key = keyOf(e.code);
       const fret = FRET_KEYS.indexOf(e.code);
-      if (key >= 0 && key < keys) {
+      if (keys.includes(key)) {
         audio.unlock();
         player.press(key);
       } else if (fret >= 0) player.fretDown(fret + 1);
     };
     const up = (e: KeyboardEvent) => {
-      const key = KEYS.indexOf(e.code);
+      const key = keyOf(e.code);
       const fret = FRET_KEYS.indexOf(e.code);
       if (key >= 0) player.release(key);
       else if (fret >= 0) player.fretUp(fret + 1);
@@ -77,7 +83,7 @@ function usePlayer(options: Omit<PlayerOptions, 'audio'>, paused: boolean): Play
 function Stage({ player, instrument, labels }: { player: Player; instrument: InstrumentId; labels: boolean }) {
   return (
     <svg viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} className="stage min-h-0 w-full grow" onPointerDownCapture={() => audio.unlock()} onContextMenu={(e) => e.preventDefault()}>
-      <InstrumentView instrument={instrument} pressedMask={player.pressedMask} hintMask={player.hintMask}
+      <InstrumentView instrument={instrument} base={player.base} blacks={player.blacks} pressedMask={player.pressedMask} hintMask={player.hintMask}
         fret={player.shownFret} hintFret={player.hintFret} labels={labels}
         onPress={player.press} onRelease={player.release} onFretDown={player.fretDown} onFretUp={player.fretUp} />
       {!player.free && player.segment && (
@@ -119,7 +125,7 @@ export function FreeScreen({ instrument, settings, onBack, onInstrument, onSongs
   onInstrument(id: InstrumentId): void;
   onSongs(): void;
 }) {
-  const player = usePlayer({ instrument, feedback: settings.feedback, latencyMs: 0 }, false);
+  const player = usePlayer({ instrument, feedback: settings.feedback, latencyMs: 0, freeBlacks: settings.freeBlacks }, false);
   const { animal, name } = instrumentInfo(instrument);
   return (
     <main className="play flex h-dvh flex-col gap-1 p-2">

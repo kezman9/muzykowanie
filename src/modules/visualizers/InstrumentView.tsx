@@ -1,11 +1,15 @@
 import { memo, type PointerEvent, type ReactNode } from 'react';
 import {
-  DRUMS, GUITAR_STRING_COLORS, GUITAR_STRING_NAMES, instrumentInfo, NOTE_COLORS, NOTE_NAMES, type InstrumentId,
+  blackKeys, DRUMS, GUITAR_STRING_COLORS, GUITAR_STRING_NAMES, instrumentInfo, pitchColor, pitchName, pitchOfKey, WHITE_KEYS,
+  type Base, type InstrumentId,
 } from '../core';
 import { FRETS, FRET_Y, HIT_Y, keyCenter, keyRadius, LANE, STRING, VIEW } from './geometry';
 
 export interface InstrumentViewProps {
   instrument: InstrumentId;
+  /** Początek klawiatury. */
+  base: Base;
+  blacks: boolean;
   /** Wciśnięte klawisze jako maska bitowa, dzięki czemu `memo` działa. */
   pressedMask: number;
   /** Klawisze do zagrania teraz, jako maska bitowa. */
@@ -79,10 +83,36 @@ const BACKDROPS: Record<InstrumentId, ReactNode> = {
   ),
 };
 
-function keyShape(instrument: InstrumentId, key: number, down: boolean): ReactNode {
+function blackShape(instrument: InstrumentId, key: number, down: boolean): ReactNode {
+  const { x, y } = keyCenter(instrument, key);
+  const push = down ? 6 : 0;
+  const color = pitchColor(10);
+  if (instrument === 'sax' || instrument === 'flute') {
+    return (
+      <>
+        <line x1={x} x2={x} y1={y} y2={y + 56} stroke={INK} strokeWidth="12" />
+        <circle cx={x} cy={y + 7} r="32" fill={INK} />
+        <circle cx={x} cy={y + push} r="32" fill={color} stroke={INK} strokeWidth="4" />
+        <circle cx={x} cy={y} r="42" fill="transparent" />
+      </>
+    );
+  }
+  const top = instrument === 'piano' ? 250 : 206 + (key - WHITE_KEYS) * 9;
+  const height = instrument === 'piano' ? 104 : 88;
+  return (
+    <>
+      <rect x={x - 31} y={top + 8} width="62" height={height} rx="12" fill={INK} />
+      <rect x={x - 31} y={top + push} width="62" height={height} rx="12" fill={color} stroke={INK} strokeWidth="4" />
+      <rect x={x - 21} y={top + 8 + push} width="10" height={height - 44} rx="5" fill="#fff" opacity="0.25" />
+    </>
+  );
+}
+
+function keyShape(instrument: InstrumentId, key: number, base: Base, down: boolean): ReactNode {
+  if (key >= WHITE_KEYS) return blackShape(instrument, key, down);
   const { x, y } = keyCenter(instrument, key);
   const r = keyRadius(instrument, key);
-  const color = NOTE_COLORS[key % 8];
+  const color = pitchColor(pitchOfKey(key, base));
   const push = down ? 8 : 0;
   switch (instrument) {
     case 'piano':
@@ -143,7 +173,7 @@ function keyShape(instrument: InstrumentId, key: number, down: boolean): ReactNo
   }
 }
 
-function keyLabel(instrument: InstrumentId, key: number): ReactNode {
+function keyLabel(instrument: InstrumentId, key: number, base: Base): ReactNode {
   if (instrument === 'drums') return null;
   if (instrument === 'guitar') {
     return (
@@ -154,18 +184,25 @@ function keyLabel(instrument: InstrumentId, key: number): ReactNode {
   }
   const { x, y } = keyCenter(instrument, key);
   const hold = instrumentInfo(instrument).hold;
+  const name = pitchName(pitchOfKey(key, base));
+  if (key >= WHITE_KEYS) {
+    const at = hold ? y : instrument === 'piano' ? 330 : 262 + (key - WHITE_KEYS) * 9;
+    return (
+      <text x={x} y={at + 10} className="key-label" fontSize={name.length > 1 ? 25 : 32} fill="#fff" textAnchor="middle">{name}</text>
+    );
+  }
   return (
     <text x={x} y={(instrument === 'piano' ? 396 : instrument === 'xylophone' ? 330 : y) + (hold ? 15 : 17)} className="key-label" fontSize={hold ? 42 : 48} fill={INK} textAnchor="middle">
-      {NOTE_NAMES[key]}
+      {name}
     </text>
   );
 }
 
-const keyName = (instrument: InstrumentId, key: number) =>
-  instrument === 'drums' ? DRUMS[key]!.name : instrument === 'guitar' ? `Struna ${GUITAR_STRING_NAMES[key]}` : `Dźwięk ${NOTE_NAMES[key]}`;
+const keyName = (instrument: InstrumentId, key: number, base: Base) =>
+  instrument === 'drums' ? DRUMS[key]!.name : instrument === 'guitar' ? `Struna ${GUITAR_STRING_NAMES[key]}` : `Dźwięk ${pitchName(pitchOfKey(key, base))}`;
 
 export const InstrumentView = memo(function InstrumentView(props: InstrumentViewProps) {
-  const { instrument, pressedMask, hintMask, fret, hintFret, labels, onPress, onRelease, onFretDown, onFretUp } = props;
+  const { instrument, base, blacks, pressedMask, hintMask, fret, hintFret, labels, onPress, onRelease, onFretDown, onFretUp } = props;
   const start = (action: () => void) => (e: PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -191,14 +228,14 @@ export const InstrumentView = memo(function InstrumentView(props: InstrumentView
             </g>
           );
         })}
-      {Array.from({ length: instrumentInfo(instrument).keys }, (_, key) => {
+      {[...Array(instrumentInfo(instrument).keys).keys(), ...(blacks ? blackKeys(base) : [])].map((key) => {
         const release = () => onRelease(key);
         return (
-          <g key={key} role="button" aria-label={keyName(instrument, key)} data-key={key}
+          <g key={key} role="button" aria-label={keyName(instrument, key, base)} data-key={key}
             className={has(hintMask, key) ? 'key hint' : 'key'}
             onPointerDown={start(() => onPress(key))} onPointerUp={release} onPointerCancel={release}>
-            {keyShape(instrument, key, has(pressedMask, key))}
-            {labels && keyLabel(instrument, key)}
+            {keyShape(instrument, key, base, has(pressedMask, key))}
+            {labels && keyLabel(instrument, key, base)}
           </g>
         );
       })}

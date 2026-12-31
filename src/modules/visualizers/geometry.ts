@@ -1,4 +1,4 @@
-import { instrumentInfo, type InstrumentId } from '../core';
+import { instrumentInfo, WHITE_KEYS, type InstrumentId } from '../core';
 
 /** Wspólny układ współrzędnych wszystkich rysunków instrumentów. */
 export const VIEW = { width: 1000, height: 480 } as const;
@@ -28,6 +28,15 @@ export interface Point {
 
 /** Środek klawisza, struny, bębna lub klapy. */
 export function keyCenter(instrument: InstrumentId, key: number): Point {
+  if (key >= WHITE_KEYS) {
+    // Czarny klawisz leży między dwoma białymi, a przy instrumentach dętych nad tubą.
+    const left = keyCenter(instrument, key - WHITE_KEYS);
+    const right = keyCenter(instrument, key - WHITE_KEYS + 1);
+    const x = (left.x + right.x) / 2;
+    if (instrument === 'sax') return { x, y: Math.round((left.y + right.y) / 2) - 94 };
+    if (instrument === 'flute') return { x, y: 140 };
+    return { x, y: 300 };
+  }
   switch (instrument) {
     case 'piano':
       return { x: LANE.x + key * LANE.step + LANE.width / 2, y: 370 };
@@ -47,6 +56,7 @@ export function keyCenter(instrument: InstrumentId, key: number): Point {
 /** Promień celu dotykowego w jednostkach rysunku. */
 export function keyRadius(instrument: InstrumentId, key: number): number {
   if (instrument === 'drums') return DRUM_PADS[key]!.r;
+  if (key >= WHITE_KEYS) return 32;
   if (instrument === 'guitar') return STRING.height / 2;
   return instrumentInfo(instrument).hold ? 47 : LANE.width / 2;
 }

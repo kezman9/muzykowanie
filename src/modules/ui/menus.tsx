@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { INSTRUMENTS, instrumentInfo, levelName, LEVELS, type AnimalId, type InstrumentId, type Level } from '../core';
 import type { PlaySet } from '../duel-mode';
 import { DEFAULT_FEEDBACK, starsFor, type Grade, type SessionResult } from '../rhythm-engine';
-import { songById, SONG_GROUPS, SONGS, type GroupId } from '../songs';
+import { songById, songsForLevel, SONG_GROUPS, SONGS, usesBlackKeys, type GroupId } from '../songs';
 import { songStats, type Profile, type StatsData } from '../stats';
 import { Animal, ANIMAL_NAMES } from '../visualizers';
 import { Button, Card, Choice, InstrumentThumb, LevelChoice, Screen, Stars } from './components';
@@ -70,7 +70,8 @@ export function SongsScreen({ instrument, level, stats, profileId, settings, she
   }, [song]);
   const { songGroups, favorites } = settings;
   const ids = shelf === 'ulubione' ? favorites : SONG_GROUPS.find((g) => g.id === shelf)!.songs;
-  const songs = songGroups ? ids.map((id) => songById(id)!) : SONGS;
+  const available = songsForLevel(level);
+  const songs = songGroups ? available.filter((s) => ids.includes(s.id)) : available;
   const liked = songId !== null && favorites.includes(songId);
   const toggleLiked = () =>
     songId && onSettings({ ...settings, favorites: liked ? favorites.filter((id) => id !== songId) : [...favorites, songId] });
@@ -100,6 +101,7 @@ export function SongsScreen({ instrument, level, stats, profileId, settings, she
           <div className="flex flex-col items-center gap-3 p-5">
             <h2 className="text-2xl font-extrabold"><span aria-hidden>{song.icon}</span> {song.title}</h2>
             <p className="font-semibold">{instrumentInfo(instrument).name}, poziom: {levelName(level).toLowerCase()}</p>
+            {usesBlackKeys(song) && instrument !== 'drums' && instrument !== 'guitar' && <p className="font-semibold">Są też czarne klawisze</p>}
             <div className="flex flex-wrap justify-center gap-3">
               <Button tone="sky" onClick={() => play('demo')}>Posłuchaj</Button>
               <Button tone="sun" onClick={() => play('echo')}>Powtarzaj za mną</Button>
@@ -311,6 +313,10 @@ export function SettingsScreen({ settings, onChange, onBack }: { settings: Setti
           <input type="checkbox" className="size-7 accent-[#2f9e44]" checked={settings.songGroups} onChange={(e) => set({ songGroups: e.target.checked })} />
           Piosenki w grupach tematycznych
         </label>
+        <label className="flex min-h-12 items-center gap-3 text-lg font-semibold">
+          <input type="checkbox" className="size-7 accent-[#2f9e44]" checked={settings.freeBlacks} onChange={(e) => set({ freeBlacks: e.target.checked })} />
+          Czarne klawisze w swobodnym graniu
+        </label>
       </Card>
       <Card>
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); saveFeedback(draft, 'Zapisano'); }}>
@@ -350,7 +356,7 @@ export function SettingsScreen({ settings, onChange, onBack }: { settings: Setti
       </Card>
       <Card>
         <h2 className="text-xl font-extrabold">Klawiatura komputera</h2>
-        <p className="text-lg">Dźwięki, struny i bębny: A S D F G H J K. Progi gitary: 1 2 3.</p>
+        <p className="text-lg">Dźwięki, struny i bębny: A S D F G H J K. Czarne klawisze: W E R T Y U I. Progi gitary: 1 2 3.</p>
       </Card>
     </Screen>
   );

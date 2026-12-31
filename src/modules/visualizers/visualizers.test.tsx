@@ -27,13 +27,28 @@ describe.each(INSTRUMENTS.map((i) => [i.name, i] as const))('%s', (_, info) => {
   it('rysuje klawisze i nadchodzące nuty', () => {
     const html = renderToStaticMarkup(
       <svg>
-        <InstrumentView instrument={info.id} pressedMask={1} hintMask={2} fret={1} hintFret={2} labels
+        <InstrumentView instrument={info.id} base={0} blacks={false} pressedMask={1} hintMask={2} fret={1} hintFret={2} labels
           onPress={noop} onRelease={noop} onFretDown={noop} onFretUp={noop} />
         <NotesLayer instrument={info.id} notes={arrange(SONGS[0]!, info.id, 'hard').notes} position={0} leadMs={2000}
           isDone={(i) => i === 0} holdOf={() => null} />
       </svg>,
     );
     expect(html.match(/data-key/g)).toHaveLength(info.keys);
+    expect(html).not.toMatch(/NaN|undefined/);
+  });
+
+  it('rysuje czarne klawisze', () => {
+    const song = SONGS.find((s) => s.id === 'kotki')!;
+    const arr = arrange(song, info.id, 'hard');
+    const blacks = info.id !== 'guitar' && info.id !== 'drums';
+    const html = renderToStaticMarkup(
+      <svg>
+        <InstrumentView instrument={info.id} base={arr.base} blacks={blacks} pressedMask={0} hintMask={0} fret={0} hintFret={null} labels
+          onPress={noop} onRelease={noop} onFretDown={noop} onFretUp={noop} />
+        <NotesLayer instrument={info.id} notes={arr.notes} position={0} leadMs={60000} isDone={() => false} holdOf={() => null} />
+      </svg>,
+    );
+    expect(html.match(/data-key/g)).toHaveLength(info.keys + (blacks ? 5 : 0));
     expect(html).not.toMatch(/NaN|undefined/);
   });
 

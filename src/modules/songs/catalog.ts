@@ -1,3 +1,4 @@
+import type { Base } from '../core';
 import { EXTRA_SONGS } from './catalog-extra';
 
 export interface Song {
@@ -15,6 +16,8 @@ export interface Song {
   pickup?: number;
   /** Tonacja inna niż C-dur, tylko dla doboru dwudźwięków. */
   key?: 'F' | 'G';
+  /** Od którego białego klawisza zaczyna się klawiatura: 0 (C), 1 (D) albo 2 (E). */
+  base?: Base;
   melody: string;
 }
 
@@ -29,7 +32,7 @@ const BUNS = 'e1 d1 c2 e1 d1 c2 c0.5 c0.5 c0.5 c0.5 d0.5 d0.5 d0.5 d0.5 e1 d1 c2
 const MOON = 'c1 c1 c1 d1 e2 d2 c1 e1 d1 d1 c4';
 const CAT = 'g1 e1 e1 f1 d1 d1 c0.5 e0.5 g2 g1 e1 e1 f1 d1 d1 c0.5 e0.5 c2';
 
-/** Melodie ludowe i klasyczne z domeny publicznej, w skali C-C bez półtonów. */
+/** Melodie ludowe i klasyczne z domeny publicznej, zapisane nazwami dźwięków. */
 export const SONGS: readonly Song[] = [
   { id: 'gama', title: 'Gama po schodkach', icon: '🪜', color: '#7cc9ff', bpm: 92, beat: 1, bar: 4,
     melody: 'c1 d1 e1 f1 g1 a1 h1 C1 C1 h1 a1 g1 f1 e1 d1 c1 c1 e1 g1 e1 c4' },

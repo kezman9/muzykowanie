@@ -2,7 +2,7 @@ import type { Song } from './catalog';
 
 /*
  * Melodie z domeny publicznej przepisane z nut. Źródła i zmiany potrzebne, żeby zmieścić
- * melodię w ośmiu dźwiękach C-C, są w docs/SONGS.md.
+ * melodię na klawiaturze, są w docs/SONGS.md.
  */
 
 const BEAR_A = 'c0.5 e0.5 e0.5 e0.5 f1 d1';
@@ -29,6 +29,15 @@ const MINUET_A = 'g1 c0.5 d0.5 e0.5 f0.5 g1 c1 c1 a1 f0.5 g0.5 a0.5 h0.5 C1 c1 c
 const LARGO_A = 'e0.75 g0.25 g1 e0.75 d0.25 c1';
 const LARGO_B = 'a0.75 C0.25 C1 h0.5 g0.5 a1 a0.5 C0.5 h0.5 g0.5 a2';
 const SWANS = 'f0.5 f0.5 f0.5 f1 g0.5 f0.5 e0.5 g0.5 g0.5 g0.5 g1 a0.5 g0.5 f0.5 a0.5 C0.5 h0.5 a2.5 a0.5 C0.5 h0.5';
+
+const KITTENS = 'e1 a1 f2 e1 a1 f2 e1 a1 C1 a1 h1 gis1 e2 g1 C1 a1 a1 g1 C1 a2 g1 C1 E1 C1 D1 h1 g2';
+const TRAIN_A = 'c1 f1 a1 g1 f1 e1 f2';
+const TRAIN_B = 'c1 f1 a1 C1 b1 a1 g2 c1 e1 g1 b1 a1 g1 f2';
+const NIGHT_A = 'f1 g0.5 e0.5 f1 c1 a0.5 a0.5 b0.5 g0.5 a2';
+const NIGHT_B = 'f0.5 a0.5 f0.5 a0.5 b0.75 g0.25 e0.5 c0.5';
+const NIGHT_C = `${NIGHT_B} ${NIGHT_B} f0.5 f0.5 g0.5 g0.5 f2`;
+const LULLAY_B = 'C1 C1 C1 D1 D1.5 C0.5 b1 b1 D1 D1 C2 a1 a1 a1 b1 b1.5 a0.5 g1 C1.5 b0.5 b1 a2';
+const CANON = 'E2 D2 C2 h2 a2 g2 a2 h2 C2 h2 a2 g2 f2 e2 f2 a2';
 
 export const EXTRA_SONGS: readonly Song[] = [
   { id: 'niedzwiedz', title: 'Stary niedźwiedź', icon: '🐻', color: '#e0b48a', bpm: 96, beat: 1, bar: 2,
@@ -69,4 +78,14 @@ export const EXTRA_SONGS: readonly Song[] = [
     melody: `${LARGO_A} d0.75 e0.25 g0.75 e0.25 d2 ${LARGO_A} d0.5 e0.5 d0.75 c0.25 c2 ${LARGO_B} ${LARGO_B} ${LARGO_A} d0.75 e0.25 g0.75 e0.25 d2 ${LARGO_A} d0.5 e0.5 d0.75 c0.25 c2` },
   { id: 'labedzie', title: 'Taniec małych łabędzi', icon: '🦢', color: '#a8dcf0', bpm: 102, beat: 1, bar: 4, key: 'F',
     melody: `-0.5 ${SWANS} a2.5 ${SWANS} a2` },
+  { id: 'kotki', title: 'Aaa, kotki dwa', icon: '🐈', color: '#c5b6f0', bpm: 100, beat: 1, bar: 4, base: 2, key: 'F',
+    melody: `${KITTENS} ${KITTENS}` },
+  { id: 'pociag', title: 'Jedzie pociąg z daleka', icon: '🚂', color: '#ff9c8f', bpm: 116, beat: 1, bar: 4, key: 'F',
+    melody: `${TRAIN_A} ${TRAIN_A} ${TRAIN_B} ${TRAIN_B}` },
+  { id: 'wsrod', title: 'Wśród nocnej ciszy', icon: '🌌', color: '#8f9be8', bpm: 84, beat: 1, bar: 2, key: 'F',
+    melody: `${NIGHT_A} ${NIGHT_A} ${NIGHT_C} ${NIGHT_C}` },
+  { id: 'lulajze', title: 'Lulajże, Jezuniu', icon: '💤', color: '#bcd0ff', bpm: 88, beat: 1, bar: 3, base: 1, key: 'F',
+    melody: `a1 a1 a1 b1 b1.5 a0.5 g1 g1 g1 b1 a2 f1 f1 f1 g1 g1.5 f0.5 e1 d1 e1 g1 f2 ${LULLAY_B} ${LULLAY_B}` },
+  { id: 'kanon', title: 'Kanon Pachelbela', icon: '🎻', color: '#e9c39b', bpm: 88, beat: 1, bar: 4, base: 2,
+    melody: `${CANON} ${CANON} C4` },
 ];

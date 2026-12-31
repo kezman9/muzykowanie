@@ -1,4 +1,4 @@
-import { DRUMS, instrumentInfo, NOTE_COLORS, NOTE_NAMES, type InstrumentId } from '../core';
+import { DRUMS, instrumentInfo, isBlack, pitchColor, pitchName, type InstrumentId } from '../core';
 import type { ArrNote } from '../songs';
 import { approach, BREATH, HIT_Y, keyCenter, keyRadius, STRING, VIEW } from './geometry';
 
@@ -16,17 +16,18 @@ export interface NotesLayerProps {
   holdOf(index: number): number | null;
 }
 
-const colorOf = (note: ArrNote) => (note.pitch === null ? DRUMS[note.key]!.color : NOTE_COLORS[note.pitch]!);
+const colorOf = (note: ArrNote) => (note.pitch === null ? DRUMS[note.key]!.color : pitchColor(note.pitch));
+const inkOf = (note: ArrNote) => (note.pitch !== null && isBlack(note.pitch) ? '#fff' : INK);
 /** Na gitarze najważniejszy jest próg, więc gdy trzeba go wybrać, nuta pokazuje jego numer. */
 const textOf = (note: ArrNote) =>
-  note.fret ?String(note.fret) : note.pitch === null ? '' : NOTE_NAMES[note.pitch]!;
+  note.fret ?String(note.fret) : note.pitch === null ? '' : pitchName(note.pitch);
 
 function Ball({ x, y, r, note }: { x: number; y: number; r: number; note: ArrNote }) {
   return (
     <>
       <circle cx={x} cy={y} r={r} fill={colorOf(note)} stroke={INK} strokeWidth="4" />
       <circle cx={x - r * 0.35} cy={y - r * 0.4} r={r * 0.2} fill="#fff" opacity="0.8" />
-      <text x={x} y={y + r * 0.36} fontSize={r * 1.05} className="key-label" fill={INK} textAnchor="middle">{textOf(note)}</text>
+      <text x={x} y={y + r * 0.36} fontSize={r * (textOf(note).length > 1 ? 0.8 : 1.05)} className="key-label" fill={inkOf(note)} textAnchor="middle">{textOf(note)}</text>
     </>
   );
 }
@@ -39,7 +40,7 @@ function ComingNote({ instrument, note, p }: { instrument: InstrumentId; note: A
     return (
       <>
         <rect x={x - 45} y={top} width="90" height="34" rx="17" fill={colorOf(note)} stroke={INK} strokeWidth="4" />
-        <text x={x} y={top + 26} fontSize="27" className="key-label" fill={INK} textAnchor="middle">{textOf(note)}</text>
+        <text x={x} y={top + 26} fontSize="27" className="key-label" fill={inkOf(note)} textAnchor="middle">{textOf(note)}</text>
       </>
     );
   }
@@ -93,7 +94,7 @@ function BreathBar({ notes, position, holdOf, isDone }: NotesLayerProps) {
             <g key={i} opacity={isDone(i) && held === null ? 0.35 : 1}>
               <rect x={x} y={y} width={width} height={h} rx={h / 2} fill={colorOf(note)} stroke={INK} strokeWidth="3" />
               {held !== null && <rect x={x} y={y} width={width * held} height={h} rx={h / 2} fill="#fff" opacity="0.65" />}
-              <text x={x + 9} y={y + h / 2 + (paired ? 7 : 10)} fontSize={paired ? 19 : 28} className="key-label" fill={INK}>{textOf(note)}</text>
+              <text x={x + 9} y={y + h / 2 + (paired ? 7 : 10)} fontSize={paired ? 19 : 28} className="key-label" fill={inkOf(note)}>{textOf(note)}</text>
               {gap > 200 && !second && (
                 <text x={toX(note.t + note.dur + gap / 2)} y={top + 37} fontSize="22" className="key-label" fill="#5b7fa6" textAnchor="middle">wdech</text>
               )}

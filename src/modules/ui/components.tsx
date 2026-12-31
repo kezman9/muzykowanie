@@ -86,7 +86,7 @@ const noop = () => {};
 export function InstrumentThumb({ id, className }: { id: InstrumentId; className?: string }) {
   return (
     <svg viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} className={`pointer-events-none ${className ?? ''}`} aria-hidden>
-      <InstrumentView instrument={id} pressedMask={0} hintMask={0} fret={0} hintFret={null} labels={false}
+      <InstrumentView instrument={id} base={0} blacks={false} pressedMask={0} hintMask={0} fret={0} hintFret={null} labels={false}
         onPress={noop} onRelease={noop} onFretDown={noop} onFretUp={noop} />
     </svg>
   );

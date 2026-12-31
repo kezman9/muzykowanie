@@ -73,6 +73,21 @@ describe('granie', () => {
     }
   });
 
+  it.each(INSTRUMENTS.map((i) => i.id))('%s: da się zagrać piosenki z czarnymi klawiszami', (id) => {
+    for (const song of ['kotki', 'pociag', 'wsrod', 'lulajze', 'kanon']) {
+      const { player } = setup(id, 'hard', 'play', song);
+      playPerfectly(player, 'hard');
+      expect(player.result().accuracy, song).toBe(100);
+    }
+  });
+
+  it('czarny klawisz gra półton wyżej', () => {
+    const { player, audio } = setup('piano', 'hard', 'play', 'kotki');
+    expect(player.blacks).toBe(true);
+    player.press(10);
+    expect(audio.note).toHaveBeenCalledWith('piano', 68);
+  });
+
   it('podgląd gra wszystkie nuty bez oceniania', () => {
     const { player, audio, arrangement } = setup('piano', 'medium', 'demo');
     while (!player.finished) player.frame(16);
@@ -123,7 +138,7 @@ describe('granie', () => {
 
 describe('ustawienia', () => {
   it('mają bezpieczne wartości domyślne', () => {
-    expect(normalizeSettings(null)).toMatchObject({ theme: 'system', labels: true, latencyMs: 0, songGroups: false, favorites: [] });
+    expect(normalizeSettings(null)).toMatchObject({ theme: 'system', labels: true, latencyMs: 0, songGroups: false, freeBlacks: false, favorites: [] });
     expect(normalizeSettings({ latencyMs: 9999, theme: 'x' as never })).toMatchObject({ theme: 'system', latencyMs: 300 });
     expect(normalizeSettings({ favorites: ['oda', 'nie-ma-takiej'] }).favorites).toEqual(['oda']);
   });

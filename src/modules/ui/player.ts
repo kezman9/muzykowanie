@@ -1,5 +1,7 @@
 import { EventQueue, type AudioEngine, type Voice } from '../audio-synth';
-import { DRUMS, GUITAR_OPEN_MIDI, instrumentInfo, PITCH_MIDI, type InstrumentId, type Level } from '../core';
+import {
+  DRUMS, GUITAR_OPEN_MIDI, instrumentInfo, pitchMidi, pitchOfKey, type Base, type InstrumentId, type Level,
+} from '../core';
 import { mergeResults, RhythmSession, type FeedbackConfig, type Grade, type SessionResult } from '../rhythm-engine';
 import type { Arrangement, ArrNote } from '../songs';
 
@@ -45,6 +47,8 @@ export interface PlayerOptions {
   instrument: InstrumentId;
   /** Brak aranżacji oznacza swobodne granie. */
   arrangement?: Arrangement;
+  /** Czarne klawisze w swobodnym graniu. */
+  freeBlacks?: boolean;
   mode?: PlayMode;
   feedback: FeedbackConfig;
   latencyMs: number;
@@ -78,6 +82,15 @@ export class Player {
     if (o.arrangement) this.nextSegment();
   }
 
+  get base(): Base {
+    return this.o.arrangement?.base ?? 0;
+  }
+  /** Czy instrument pokazuje teraz czarne klawisze. */
+  get blacks(): boolean {
+    const { instrument, arrangement, freeBlacks } = this.o;
+    if (instrument === 'guitar' || instrument === 'drums') return false;
+    return arrangement ? arrangement.blacks : freeBlacks === true;
+  }
   get free(): boolean {
     return !this.o.arrangement;
   }
@@ -254,11 +267,11 @@ export class Player {
     const horizon = Math.min(position + LOOKAHEAD_MS, (this.session?.gate ?? Infinity) - 1);
     for (const { event, delayMs } of this.ticks?.take(position, horizon) ?? []) audio.tick(event.accent, delayMs);
     for (const { event, delayMs } of this.backing?.take(position, horizon) ?? []) {
-      audio.note('piano', PITCH_MIDI[event.pitch]!, { delayMs, velocity: 0.4 });
+      audio.note('piano', pitchMidi(event.pitch), { delayMs, velocity: 0.4 });
     }
     for (const { event, delayMs } of this.demo?.take(position, horizon) ?? []) {
       if (instrument === 'drums') audio.drum(DRUMS[event.key]!.id, { delayMs });
-      else audio.note(instrument, PITCH_MIDI[event.pitch!]!, { delayMs, durMs: event.dur, velocity: 0.85 });
+      else audio.note(instrument, pitchMidi(event.pitch!), { delayMs, durMs: event.dur, velocity: 0.85 });
     }
   }
 
@@ -269,8 +282,8 @@ export class Player {
       return;
     }
     const midi =
-      instrument !== 'guitar' ? PITCH_MIDI[key]!
-      : hit ? PITCH_MIDI[hit.pitch!]!
+      instrument !== 'guitar' ? pitchMidi(pitchOfKey(key, this.base))
+      : hit ? pitchMidi(hit.pitch!)
       : GUITAR_OPEN_MIDI[key]! + this.fret;
     this.voices.get(key)?.stop();
     this.voices.set(key, audio.note(instrument, midi));

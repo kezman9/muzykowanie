@@ -29,17 +29,42 @@ export const instrumentInfo = (id: InstrumentId): InstrumentInfo =>
 export const LEVELS: readonly { id: Level; name: string; hint: string }[] = [
   { id: 'easy', name: 'Łatwy', hint: 'Piosenka czeka na Ciebie' },
   { id: 'medium', name: 'Średni', hint: 'Czasem dwa dźwięki naraz' },
-  { id: 'hard', name: 'Trudny', hint: 'Na dwa palce' },
+  { id: 'hard', name: 'Trudny', hint: 'Na dwa palce, czasem z czarnymi klawiszami' },
 ];
 
 export const levelName = (level: Level): string => LEVELS.find((l) => l.id === level)!.name;
 
-/** Osiem dźwięków gamy C-dur. Indeks 0-7 to „wysokość” używana w całej aplikacji. */
-export const NOTE_NAMES = ['C', 'D', 'E', 'F', 'G', 'A', 'H', 'C'] as const;
-export const NOTE_COLORS = [
-  '#f0385b', '#ff8a3d', '#ffcb3d', '#8fd62f', '#2bcf7f', '#23c9d6', '#3f9bff', '#a55bff',
-] as const;
-export const PITCH_MIDI = [60, 62, 64, 65, 67, 69, 71, 72] as const;
+/**
+ * Wysokość dźwięku używana w całej aplikacji:
+ * 0-9 to białe klawisze od C do wysokiego E, a 10 + n to czarny klawisz tuż za białym n.
+ */
+export type Pitch = number;
+/** Pierwszy biały klawisz instrumentu: 0 (C), 1 (D) albo 2 (E). Widać zawsze osiem białych. */
+export type Base = 0 | 1 | 2;
+export const WHITE_KEYS = 8;
+
+const WHITE_MIDI = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76];
+const WHITE_NAMES = ['C', 'D', 'E', 'F', 'G', 'A', 'H', 'C', 'D', 'E'];
+const BLACK_NAMES: Record<number, string> = { 10: 'Cis', 11: 'Dis', 13: 'Fis', 14: 'Gis', 15: 'B', 17: 'Cis', 18: 'Dis' };
+const WHITE_COLORS = [
+  '#f0385b', '#ff8a3d', '#ffcb3d', '#8fd62f', '#2bcf7f', '#23c9d6', '#3f9bff', '#a55bff', '#ff8a3d', '#ffcb3d',
+];
+
+export const isBlack = (pitch: Pitch): boolean => pitch >= 10;
+export const pitchMidi = (pitch: Pitch): number => (isBlack(pitch) ? WHITE_MIDI[pitch - 10]! + 1 : WHITE_MIDI[pitch]!);
+export const pitchName = (pitch: Pitch): string => (isBlack(pitch) ? BLACK_NAMES[pitch]! : WHITE_NAMES[pitch]!);
+export const pitchColor = (pitch: Pitch): string => (isBlack(pitch) ? '#453a4d' : WHITE_COLORS[pitch]!);
+
+/** Klawisze instrumentu: 0-7 to białe, a 8 + n to czarny między białym n i n + 1. */
+export const keyOfPitch = (pitch: Pitch, base: Base): number =>
+  isBlack(pitch) ? WHITE_KEYS + pitch - 10 - base : pitch - base;
+export const pitchOfKey = (key: number, base: Base): Pitch =>
+  key >= WHITE_KEYS ? 10 + key - WHITE_KEYS + base : key + base;
+export const inRange = (pitch: Pitch, base: Base): boolean =>
+  isBlack(pitch) ? pitch - 10 >= base && pitch - 10 < base + WHITE_KEYS - 1 : pitch >= base && pitch < base + WHITE_KEYS;
+/** Czarne klawisze widoczne przy danym początku klawiatury. */
+export const blackKeys = (base: Base): number[] =>
+  Array.from({ length: WHITE_KEYS - 1 }, (_, i) => WHITE_KEYS + i).filter((key) => pitchOfKey(key, base) in BLACK_NAMES);
 
 /** Prawdziwy strój gitary E A D G H E, oktawę wyżej, żeby było go słychać na tablecie. */
 export const GUITAR_OPEN_MIDI = [52, 57, 62, 67, 71, 76] as const;
@@ -48,17 +73,15 @@ export const GUITAR_STRING_COLORS = [
   '#ff8a3d', '#f0385b', '#ffcb3d', '#2bcf7f', '#3f9bff', '#a55bff',
 ] as const;
 
-/** Miejsce każdego z ośmiu dźwięków w pierwszej pozycji. */
-export const GUITAR_POSITIONS: readonly { string: number; fret: number }[] = [
-  { string: 1, fret: 3 },
-  { string: 2, fret: 0 },
-  { string: 2, fret: 2 },
-  { string: 2, fret: 3 },
-  { string: 3, fret: 0 },
-  { string: 3, fret: 2 },
-  { string: 4, fret: 0 },
-  { string: 4, fret: 1 },
-];
+/** Miejsce dźwięku w pierwszej pozycji (progi 0-3) albo null, gdy się w niej nie mieści. */
+export function guitarPosition(pitch: Pitch): { string: number; fret: number } | null {
+  const midi = pitchMidi(pitch);
+  for (let string = GUITAR_OPEN_MIDI.length - 1; string >= 0; string--) {
+    const fret = midi - GUITAR_OPEN_MIDI[string]!;
+    if (fret >= 0) return fret <= 3 ? { string, fret } : null;
+  }
+  return null;
+}
 
 export const DRUMS = [
   { id: 'hihat', name: 'Hi-hat', color: '#ff9f2e' },

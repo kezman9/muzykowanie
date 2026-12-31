@@ -1,6 +1,8 @@
 # Źródła melodii
 
-Aplikacja ma osiem dźwięków: C D E F G A H C. Melodie są przeniesione do tej skali.
+Klawiatura ma osiem białych klawiszy, zwykle od C do C. Kilka piosenek zaczyna ją od D lub E.
+Czarne klawisze są tylko na poziomie trudnym, więc piosenki z nimi nie pokazują się na łatwiejszych.
+Melodie są przeniesione do tego zakresu.
 Gdy pojedynczy dźwięk się w niej nie mieści, zastępuje go sąsiedni, co opisuje kolumna „Zmiany”.
 Same melodie są w domenie publicznej. Słów piosenek w aplikacji nie ma.
 
@@ -26,6 +28,11 @@ Same melodie są w domenie publicznej. Słów piosenek w aplikacji nie ma.
 | Menuet (Ch. Petzold) | [Mutopia][mut], BWV Anh. 114 | niskie H → D, bez ozdobników |
 | Z Nowego Świata (Dvořák) | [Mutopia][mut], op. 95, Largo | wybrane frazy tematu |
 | Taniec małych łabędzi (Czajkowski) | zbiór PDMX, wyciąg fortepianowy | temat: dwa najwyższe dźwięki o ton niżej, bez ozdobników |
+| Aaa, kotki dwa (od E, czarny Gis) | [kolorowe-pianino][kp] | brak |
+| Jedzie pociąg z daleka (czarny B) | [kolorowe-pianino][kp] | brak |
+| Wśród nocnej ciszy (czarny B) | [Wikipedia](https://pl.wikipedia.org/wiki/W%C5%9Br%C3%B3d_nocnej_ciszy) | brak |
+| Lulajże, Jezuniu (od D, czarny B) | [Wikipedia](https://pl.wikipedia.org/wiki/Lulaj%C5%BCe,_Jezuniu) | brak |
+| Kanon Pachelbela (od E) | [Mutopia][mut], CanonInD | sam temat |
 | Kukułka | [zbiór Essen](https://github.com/ccarh/essen-folksong-collection), deut418 | brak |
 
 Pozostałe melodie to powszechnie znane utwory zapisane przy tworzeniu pierwszej wersji.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GUITAR_POSITIONS, INSTRUMENTS, instrumentInfo } from '../core';
-import { arrange, SONG_GROUPS, SONGS, validateSong, type Arrangement } from './index';
+import { blackKeys, guitarPosition, INSTRUMENTS, instrumentInfo } from '../core';
+import { arrange, songsForLevel, SONG_GROUPS, SONGS, validateSong, type Arrangement } from './index';
 
 const chords = (a: Arrangement) => {
   const groups = new Map<number, typeof a.notes>();
@@ -24,6 +24,14 @@ describe('katalog', () => {
 
   it.each(SONGS.map((s) => [s.title, s] as const))('%s ma poprawny zapis', (_, song) => {
     expect(validateSong(song)).toEqual([]);
+  });
+
+  it('czarne klawisze ma tylko poziom trudny', () => {
+    for (const level of ['easy', 'medium'] as const) {
+      expect(songsForLevel(level).some((s) => arrange(s, 'piano', level).blacks)).toBe(false);
+    }
+    expect(songsForLevel('hard').filter((s) => arrange(s, 'piano', 'hard').blacks).map((s) => s.id).sort())
+      .toEqual(['kotki', 'lulajze', 'pociag', 'wsrod']);
   });
 
   it('wykrywa błędny zapis', () => {
@@ -56,8 +64,9 @@ describe.each(cases)('%s, %s', (_t, _i, song, instrument) => {
       for (const chord of chords(a)) {
         expect(new Set(chord.map((n) => n.key)).size).toBe(chord.length);
         for (const n of chord) {
-          expect(n.key).toBeGreaterThanOrEqual(0);
-          expect(n.key).toBeLessThan(instrumentInfo(instrument).keys);
+          const extra = a.blacks && instrument !== 'guitar' && instrument !== 'drums' ? blackKeys(a.base) : [];
+          const all = [...Array(instrumentInfo(instrument).keys).keys(), ...extra];
+          expect(all).toContain(n.key);
           expect(n.dur).toBeGreaterThan(0);
         }
       }
@@ -70,7 +79,7 @@ describe('gitara', () => {
     const song = SONGS[0]!;
     for (const n of arrange(song, 'guitar', 'easy').notes) {
       expect(n.fret).toBeUndefined();
-      expect(n.autoFret).toBe(GUITAR_POSITIONS[n.pitch!]!.fret);
+      expect(n.autoFret).toBe(guitarPosition(n.pitch!)!.fret);
     }
     // W dwudźwięku dziecko pilnuje najwyżej jednego progu.
     for (const c of chords(arrange(song, 'guitar', 'hard'))) {

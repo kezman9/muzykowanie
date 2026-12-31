@@ -1,12 +1,13 @@
-import { DRUM_KEY, GUITAR_POSITIONS, type InstrumentId, type Level } from '../core';
-import type { Song } from './catalog';
+import {
+  DRUM_KEY, guitarPosition, inRange, isBlack, keyOfPitch, type Base, type InstrumentId, type Level, type Pitch,
+} from '../core';
+import { SONGS, type Song } from './catalog';
 
 /** Nuta w jednostkach zapisu piosenki. */
 export interface MelodyNote {
   start: number;
   len: number;
-  /** Indeks dźwięku 0-7. */
-  pitch: number;
+  pitch: Pitch;
 }
 
 /** Nuta do zagrania na konkretnym instrumencie. */
@@ -19,51 +20,68 @@ export interface ArrNote {
   fret?: number;
   /** Próg, który ustawia aplikacja, gdy dziecko nie musi go wybierać. */
   autoFret?: number;
-  /** Indeks dźwięku 0-7, a dla perkusji null. */
-  pitch: number | null;
+  /** Wysokość dźwięku, a dla perkusji null. */
+  pitch: Pitch | null;
 }
 
 export interface Arrangement {
   songId: string;
   instrument: InstrumentId;
   level: Level;
+  /** Początek klawiatury. */
+  base: Base;
+  /** Czy piosenka potrzebuje czarnych klawiszy. */
+  blacks: boolean;
   notes: ArrNote[];
   /** Melodia grana cicho przez aplikację (perkusja). */
-  backing: { t: number; dur: number; pitch: number }[];
+  backing: { t: number; dur: number; pitch: Pitch }[];
   beatMs: number;
   totalMs: number;
   /** Początki fraz do trybu „Powtarzaj za mną”. */
   phraseStarts: number[];
 }
 
-const LETTERS = 'cdefgahC';
+const LETTERS: Record<string, Pitch> = {
+  c: 0, d: 1, e: 2, f: 3, g: 4, a: 5, h: 6, C: 7, D: 8, E: 9, cis: 10, dis: 11, fis: 13, gis: 14, b: 15,
+};
 /** Łatwiejsze poziomy są też wolniejsze. */
 const TEMPO: Record<Level, number> = { easy: 0.75, medium: 0.88, hard: 1 };
 /** Drugi dźwięk do pary dla każdej wysokości, zależnie od tonacji. */
 const HARMONY = {
   C: [2, 4, 0, 1, 2, 3, 4, 2],
-  F: [2, 3, 4, 5, 2, 3, 4, 5],
+  F: [2, 3, 4, 5, 2, 3, 4, 5, 3, 7],
   G: [4, 4, 4, 1, 6, 1, 4, 4],
 } as const;
+/** Pary dla czarnych klawiszy: Gis z E, B z F. */
+const BLACK_HARMONY: Record<Pitch, Pitch> = { 13: 1, 14: 2, 15: 3 };
 
 export function parseMelody(text: string): { notes: MelodyNote[]; length: number } {
   const notes: MelodyNote[] = [];
   let at = 0;
   for (const token of text.trim().split(/\s+/)) {
-    const len = Number(token.slice(1));
-    const pitch = LETTERS.indexOf(token[0]!);
-    if (!(len > 0) || (pitch < 0 && token[0] !== '-')) throw new Error(`Zły zapis nuty: ${token}`);
-    if (pitch >= 0) notes.push({ start: at, len, pitch });
+    const [, name, digits] = /^([A-Za-z]+|-)([\d.]+)$/.exec(token) ?? [];
+    const len = Number(digits);
+    const pitch = LETTERS[name ?? ''];
+    if (!(len > 0) || (pitch === undefined && name !== '-')) throw new Error(`Zły zapis nuty: ${token}`);
+    if (pitch !== undefined) notes.push({ start: at, len, pitch });
     at += len;
   }
   return { notes, length: at };
 }
+
+export const usesBlackKeys = (song: Song): boolean => parseMelody(song.melody).notes.some((n) => isBlack(n.pitch));
+
+/** Czarne klawisze są tylko na poziomie trudnym, więc łatwiejsze nie mają piosenek, które ich wymagają. */
+export const songsForLevel = (level: Level): readonly Song[] =>
+  level === 'hard' ? SONGS : SONGS.filter((song) => !usesBlackKeys(song));
 
 export function validateSong(song: Song): string[] {
   const errors: string[] = [];
   try {
     const { notes, length } = parseMelody(song.melody);
     if (notes.length < 12) errors.push('za krótka melodia');
+    if (notes.some((n) => !inRange(n.pitch, song.base ?? 0))) errors.push('dźwięk poza klawiaturą');
+    if (notes.some((n) => !guitarPosition(n.pitch))) errors.push('dźwięk poza progami gitary');
     if ((length - (song.pickup ?? 0)) % song.bar !== 0) errors.push(`niepełny takt, długość ${length}`);
     if (song.bar % song.beat !== 0) errors.push('takt nie dzieli się na uderzenia');
   } catch (e) {
@@ -72,11 +90,17 @@ export function validateSong(song: Song): string[] {
   return errors;
 }
 
-function partner(song: Song, instrument: InstrumentId, pitch: number): number {
-  const other = HARMONY[song.key ?? 'C'][pitch]!;
-  // Na jednej strunie nie da się zagrać dwóch dźwięków, więc D dostaje G, a F dostaje A.
-  const sameString = GUITAR_POSITIONS[pitch]!.string === GUITAR_POSITIONS[other]!.string;
-  return instrument === 'guitar' && sameString ? (pitch === 3 ? 5 : 4) : other;
+/** Drugi dźwięk do pary: z tabeli, a gdy się nie da go zagrać, najbliższy możliwy. */
+function partner(song: Song, instrument: InstrumentId, pitch: Pitch): Pitch {
+  const table: readonly number[] = HARMONY[song.key ?? 'C'];
+  const first = isBlack(pitch) ? BLACK_HARMONY[pitch] : table[pitch];
+  const string = guitarPosition(pitch)?.string;
+  const candidates = [first, pitch - 2, pitch + 2, pitch + 3, pitch - 3];
+  return candidates.find((p): p is Pitch => {
+    if (p === undefined || isBlack(p) || !inRange(p, song.base ?? 0)) return false;
+    // Na jednej strunie nie da się zagrać dwóch dźwięków.
+    return instrument !== 'guitar' || guitarPosition(p)!.string !== string;
+  })!;
 }
 
 interface Voice extends MelodyNote {
@@ -152,8 +176,8 @@ export function arrange(song: Song, instrument: InstrumentId, level: Level): Arr
   } else {
     notes = melodyVoices(song, instrument, level).map((v) => {
       const base = { t: v.start * unit, dur: v.len * unit, pitch: v.pitch };
-      if (instrument !== 'guitar') return { ...base, key: v.pitch };
-      const { string, fret } = GUITAR_POSITIONS[v.pitch]!;
+      if (instrument !== 'guitar') return { ...base, key: keyOfPitch(v.pitch, song.base ?? 0) };
+      const { string, fret } = guitarPosition(v.pitch)!;
       return v.main && level !== 'easy' ? { ...base, key: string, fret } : { ...base, key: string, autoFret: fret };
     });
   }
@@ -167,6 +191,8 @@ export function arrange(song: Song, instrument: InstrumentId, level: Level): Arr
     songId: song.id,
     instrument,
     level,
+    base: song.base ?? 0,
+    blacks: usesBlackKeys(song),
     notes,
     backing:
       instrument === 'drums'

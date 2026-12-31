@@ -10,7 +10,7 @@ Na tablecie z Androidem otwórz adres w Chrome i wybierz z menu „Dodaj do ekra
 ## Co potrafi
 
 - swobodne granie na sześciu instrumentach,
-- 38 melodii z domeny publicznej, każda w trzech układach ([źródła](docs/SONGS.md)),
+- 43 melodie z domeny publicznej, każda w trzech układach ([źródła](docs/SONGS.md)),
 - podgląd piosenki i tryb „Powtarzaj za mną”,
 - gra we dwoje z porównaniem wyników,
 - profile dzieci i statystyki zapisane tylko na urządzeniu.

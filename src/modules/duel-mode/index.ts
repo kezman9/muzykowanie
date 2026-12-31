@@ -1,6 +1,6 @@
 import { INSTRUMENTS, LEVELS, type InstrumentId, type Level } from '../core';
 import type { SessionResult } from '../rhythm-engine';
-import { SONGS } from '../songs';
+import { songsForLevel } from '../songs';
 
 /** Co gra jedna osoba. */
 export interface PlaySet {
@@ -14,7 +14,8 @@ export type DuelMode = 'shared' | 'individual' | 'random';
 
 export function randomSet(random: () => number = Math.random): PlaySet {
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)]!;
-  return { songId: pick(SONGS).id, instrument: pick(INSTRUMENTS).id, level: pick(LEVELS).id };
+  const level = pick(LEVELS).id;
+  return { songId: pick(songsForLevel(level)).id, instrument: pick(INSTRUMENTS).id, level };
 }
 
 export function duelSets(mode: DuelMode, first: PlaySet, second: PlaySet, random?: () => number): [PlaySet, PlaySet] {
