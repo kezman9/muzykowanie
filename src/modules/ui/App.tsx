@@ -3,6 +3,7 @@ import { type InstrumentId, type Level } from '../core';
 import type { PlaySet } from '../duel-mode';
 import type { SessionResult } from '../rhythm-engine';
 import { addAttempt, addProfile, loadStats, removeProfile, saveStats, type StatsData } from '../stats';
+import type { GroupId } from '../songs';
 import { DuelResultScreen, DuelSetupScreen, DuelTurnScreen, type DuelPlayer } from './duel';
 import { HomeScreen, ProfilesScreen, ResultScreen, SettingsScreen, SongsScreen, StatsScreen } from './menus';
 import type { PlayMode } from './player';
@@ -74,6 +75,7 @@ export function App() {
   const [settings, setSettings] = useState(loadSettings);
   const [stats, setStats] = useState(loadStats);
   const [level, setLevel] = useState<Level>('easy');
+  const [shelf, setShelf] = useState<GroupId | 'ulubione'>('dzieciece');
   useTheme(settings.theme);
 
   const changeSettings = useCallback((next: Settings) => {
@@ -123,6 +125,7 @@ export function App() {
     case 'songs':
       screen = (
         <SongsScreen instrument={route.instrument} level={level} stats={stats} profileId={profileId}
+          settings={settings} shelf={shelf} onShelf={setShelf} onSettings={changeSettings}
           onLevel={setLevel} onBack={nav.back} onPlay={play} />
       );
       break;

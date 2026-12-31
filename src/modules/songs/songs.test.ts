@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GUITAR_POSITIONS, INSTRUMENTS, instrumentInfo } from '../core';
-import { arrange, SONGS, validateSong, type Arrangement } from './index';
+import { arrange, SONG_GROUPS, SONGS, validateSong, type Arrangement } from './index';
 
 const chords = (a: Arrangement) => {
   const groups = new Map<number, typeof a.notes>();
@@ -12,9 +12,13 @@ const shape = (a: Arrangement) =>
   a.notes.map((n) => `${(n.t / a.beatMs).toFixed(2)}:${n.key}`).join(' ');
 
 describe('katalog', () => {
-  it('ma 15-20 piosenek o unikalnych id', () => {
+  it('każda piosenka należy do jednej grupy', () => {
+    const grouped = SONG_GROUPS.flatMap((g) => g.songs);
+    expect([...grouped].sort()).toEqual(SONGS.map((s) => s.id).sort());
+  });
+
+  it('ma co najmniej 15 piosenek o unikalnych id', () => {
     expect(SONGS.length).toBeGreaterThanOrEqual(15);
-    expect(SONGS.length).toBeLessThanOrEqual(20);
     expect(new Set(SONGS.map((s) => s.id)).size).toBe(SONGS.length);
   });
 

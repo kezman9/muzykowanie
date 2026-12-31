@@ -35,7 +35,7 @@ ui ──► visualizers ──► songs ──► core
 | Pozycja piosenki jest liczona przez sesję, nie przez zegar audio | Na poziomie łatwym piosenka czeka na dziecko, więc czas musi umieć stanąć |
 | Podkład planowany do 120 ms naprzód, nigdy poza nutę, na którą czekamy | Równy rytm bez dźwięków granych przed dzieckiem |
 | Osiem dźwięków C–C bez półtonów | Te same kolory i pozycje na każdym instrumencie |
-| Poziomy powstają z melodii według reguł | 19 piosenek ma spójne trzy układy, a test pilnuje, że się różnią |
+| Poziomy powstają z melodii według reguł | 38 piosenek ma spójne trzy układy, a test pilnuje, że się różnią |
 | Gitara w prawdziwym stroju, progi 1–3 | Cała gama C–C mieści się w pierwszej pozycji |
 | Lekki service worker (`autoUpdate`) | Nowa wersja pojawia się sama, offline nie jest wymagany |
 

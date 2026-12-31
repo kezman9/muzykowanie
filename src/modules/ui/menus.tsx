@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { INSTRUMENTS, instrumentInfo, levelName, LEVELS, type AnimalId, type InstrumentId, type Level } from '../core';
 import type { PlaySet } from '../duel-mode';
 import { DEFAULT_FEEDBACK, starsFor, type Grade, type SessionResult } from '../rhythm-engine';
-import { songById, SONGS } from '../songs';
+import { songById, SONG_GROUPS, SONGS, type GroupId } from '../songs';
 import { songStats, type Profile, type StatsData } from '../stats';
 import { Animal, ANIMAL_NAMES } from '../visualizers';
 import { Button, Card, Choice, InstrumentThumb, LevelChoice, Screen, Stars } from './components';
@@ -47,11 +47,17 @@ export function HomeScreen({ profile, onInstrument, onProfiles, onDuel, onStats,
   );
 }
 
-export function SongsScreen({ instrument, level, stats, profileId, onLevel, onBack, onPlay }: {
+type Shelf = GroupId | 'ulubione';
+
+export function SongsScreen({ instrument, level, stats, profileId, settings, shelf, onShelf, onSettings, onLevel, onBack, onPlay }: {
   instrument: InstrumentId;
   level: Level;
   stats: StatsData;
   profileId: string;
+  settings: Settings;
+  shelf: Shelf;
+  onShelf(shelf: Shelf): void;
+  onSettings(settings: Settings): void;
   onLevel(level: Level): void;
   onBack(): void;
   onPlay(set: PlaySet, mode: PlayMode): void;
@@ -62,13 +68,23 @@ export function SongsScreen({ instrument, level, stats, profileId, onLevel, onBa
   useEffect(() => {
     if (song) dialog.current?.showModal();
   }, [song]);
+  const { songGroups, favorites } = settings;
+  const ids = shelf === 'ulubione' ? favorites : SONG_GROUPS.find((g) => g.id === shelf)!.songs;
+  const songs = songGroups ? ids.map((id) => songById(id)!) : SONGS;
+  const liked = songId !== null && favorites.includes(songId);
+  const toggleLiked = () =>
+    songId && onSettings({ ...settings, favorites: liked ? favorites.filter((id) => id !== songId) : [...favorites, songId] });
   const play = (mode: PlayMode) => song && onPlay({ songId: song.id, instrument, level }, mode);
 
   return (
     <Screen title={`Piosenki: ${instrumentInfo(instrument).name}`} onBack={onBack} actions={<LevelChoice value={level} onChange={onLevel} />}>
       <p className="text-lg font-semibold text-ink">{LEVELS.find((l) => l.id === level)!.hint}</p>
+      {songGroups && (
+        <Choice label="Grupa piosenek" value={shelf} options={[...SONG_GROUPS, { id: 'ulubione', name: 'Ulubione' }]} onChange={(next) => onShelf(next)} />
+      )}
+      {songs.length === 0 && <Card><p className="text-lg">Dotknij piosenki, a potem serduszka. Pojawi się tutaj.</p></Card>}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-3 gap-y-5">
-        {SONGS.map((s) => (
+        {songs.map((s) => (
           <li key={s.id}>
             <button type="button" onClick={() => setSongId(s.id)} className="flex w-full flex-col items-center gap-1 text-ink">
               <span className="song-disc chunky flex size-26 items-center justify-center rounded-full text-6xl" style={{ backgroundColor: s.color }} aria-hidden>{s.icon}</span>
@@ -89,7 +105,14 @@ export function SongsScreen({ instrument, level, stats, profileId, onLevel, onBa
               <Button tone="sun" onClick={() => play('echo')}>Powtarzaj za mną</Button>
               <Button tone="primary" autoFocus onClick={() => play('play')} className="px-8 text-xl">Graj</Button>
             </div>
-            <Button onClick={() => dialog.current?.close()}>Inna piosenka</Button>
+            <div className="flex flex-wrap justify-center gap-3">
+              {songGroups && (
+                <Button aria-pressed={liked} onClick={toggleLiked}>
+                  <span aria-hidden>{liked ? '❤️' : '🤍'}</span> Ulubiona
+                </Button>
+              )}
+              <Button onClick={() => dialog.current?.close()}>Inna piosenka</Button>
+            </div>
           </div>
         </dialog>
       )}
@@ -283,6 +306,10 @@ export function SettingsScreen({ settings, onChange, onBack }: { settings: Setti
         <label className="flex min-h-12 items-center gap-3 text-lg font-semibold">
           <input type="checkbox" className="size-7 accent-[#2f9e44]" checked={settings.labels} onChange={(e) => set({ labels: e.target.checked })} />
           Nazwy dźwięków na instrumentach
+        </label>
+        <label className="flex min-h-12 items-center gap-3 text-lg font-semibold">
+          <input type="checkbox" className="size-7 accent-[#2f9e44]" checked={settings.songGroups} onChange={(e) => set({ songGroups: e.target.checked })} />
+          Piosenki w grupach tematycznych
         </label>
       </Card>
       <Card>

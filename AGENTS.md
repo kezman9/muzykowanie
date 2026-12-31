@@ -17,6 +17,6 @@ Polska aplikacja PWA do nauki gry na instrumentach dla dzieci. Najpierw przeczyt
 - Teksty w interfejsie tylko po polsku. Siódmy dźwięk to H, nie B.
 - Dźwięk tylko z Web Audio API, bez plików audio.
 - Cele dotykowe mają co najmniej 48 px.
-- Piosenki tylko z domeny publicznej, bez słów.
+- Piosenki tylko z domeny publicznej, bez słów, ze źródłem nut w `docs/SONGS.md`.
 - Nigdy nie commituj `.env` ani tokenów.
 - Push do `main` od razu publikuje stronę.

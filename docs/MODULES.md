@@ -6,7 +6,7 @@ Testy jednego modułu: `npx vitest run src/modules/<nazwa>`.
 | Moduł | Odpowiada za | Może importować |
 |---|---|---|
 | `core` | dźwięki, instrumenty, poziomy, strój gitary, bezpieczny zapis w `localStorage` | nic |
-| `songs` | katalog 19 piosenek, trzy poziomy, układy na instrumenty, walidacja | `core` |
+| `songs` | katalog 38 piosenek i grupy tematyczne, trzy poziomy, układy na instrumenty, walidacja | `core` |
 | `audio-synth` | barwy sześciu instrumentów w Web Audio API, planowanie dźwięków | `core` |
 | `rhythm-engine` | ocena trafień, czekanie na dziecko, progi i etykiety, wynik | `core` |
 | `visualizers` | rysunki instrumentów i zwierzątek, nadchodzące nuty | `core`, `songs` |

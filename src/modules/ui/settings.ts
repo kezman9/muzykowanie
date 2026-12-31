@@ -1,5 +1,6 @@
 import { loadJson, saveJson } from '../core';
 import { normalizeFeedback, type FeedbackConfig } from '../rhythm-engine';
+import { songById } from '../songs';
 
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -7,6 +8,10 @@ export interface Settings {
   theme: Theme;
   /** Litery na klawiszach. */
   labels: boolean;
+  /** Piosenki podzielone na grupy tematyczne zamiast jednej listy. */
+  songGroups: boolean;
+  /** Ulubione piosenki, widoczne jako osobna grupa. */
+  favorites: string[];
   latencyMs: number;
   feedback: FeedbackConfig;
 }
@@ -18,6 +23,8 @@ export function normalizeSettings(input?: Partial<Settings> | null): Settings {
   return {
     theme: input?.theme === 'light' || input?.theme === 'dark' ? input.theme : 'system',
     labels: input?.labels !== false,
+    songGroups: input?.songGroups === true,
+    favorites: Array.isArray(input?.favorites) ? input.favorites.filter((id) => songById(id)) : [],
     latencyMs: Number.isFinite(latency) ? Math.min(300, Math.max(0, latency)) : 0,
     feedback: normalizeFeedback(input?.feedback),
   };

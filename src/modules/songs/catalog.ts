@@ -1,3 +1,5 @@
+import { EXTRA_SONGS } from './catalog-extra';
+
 export interface Song {
   id: string;
   title: string;
@@ -11,8 +13,8 @@ export interface Song {
   bar: number;
   /** Długość przedtaktu w jednostkach. */
   pickup?: number;
-  /** Tonacja G-dur zamiast C-dur, tylko dla doboru dwudźwięków. */
-  keyOfG?: boolean;
+  /** Tonacja inna niż C-dur, tylko dla doboru dwudźwięków. */
+  key?: 'F' | 'G';
   melody: string;
 }
 
@@ -42,10 +44,10 @@ export const SONGS: readonly Song[] = [
   { id: 'mary', title: 'Mary miała owieczkę', icon: '🐑', color: '#a8e88a', bpm: 108, beat: 1, bar: 4,
     melody: 'e1 d1 c1 d1 e1 e1 e2 d1 d1 d2 e1 g1 g2 e1 d1 c1 d1 e1 e1 e1 e1 d1 d1 e1 d1 c4' },
   { id: 'sto-lat', title: 'Sto lat', icon: '🎂', color: '#ff9fc6', bpm: 116, beat: 1, bar: 4,
-    melody: 'g2 e2 g2 e2 g1 a1 g1 f1 e1 f3 f2 d2 f2 d2 f1 g1 f1 e1 d1 e3 g2 e2 g2 e2 g1 C1 h1 a1 g1 a3 h2 a1 h1 C4' },
+    melody: 'g1 e1 g1 e1 g1 a0.5 g0.5 f0.5 e0.5 f1 f1 d1 f1 d1 f1 g0.5 f0.5 e0.5 d0.5 e1 g0.5 g0.5 e1 g0.5 g0.5 e1 g1 C0.5 h0.5 a0.5 g0.5 a1 h2 h1 h1 C4' },
   { id: 'pajak', title: 'Mały pająk', icon: '🕷️', color: '#d3b0ff', bpm: 84, beat: 3, bar: 6, pickup: 1,
     melody: `c1 ${SPIDER_A} c3 e3 e2 f1 g3 g3 g2 f1 e2 f1 g3 e3 c3 c2 d1 e3 e3 e2 d1 c2 d1 e3 c2 c1 ${SPIDER_A} c3` },
-  { id: 'farma', title: 'Stary farmer', icon: '🚜', color: '#ffd36b', bpm: 112, beat: 1, bar: 4, keyOfG: true,
+  { id: 'farma', title: 'Stary farmer', icon: '🚜', color: '#ffd36b', bpm: 112, beat: 1, bar: 4, key: 'G',
     melody: `${MACDONALD_A} g3 d1 ${MACDONALD_A} g3 d0.5 d0.5 g1 g1 g1 d0.5 d0.5 g1 g1 g2 g0.5 g0.5 g1 g0.5 g0.5 g1 g0.5 g0.5 g0.5 g0.5 g1 g1 ${MACDONALD_A} g4` },
   { id: 'lodka', title: 'Płyń, łódeczko', icon: '🚣', color: '#7fe0e6', bpm: 84, beat: 3, bar: 6,
     melody: 'c3 c3 c2 d1 e3 e2 d1 e2 f1 g6 C1 C1 C1 g1 g1 g1 e1 e1 e1 c1 c1 c1 g2 f1 e2 d1 c6' },
@@ -62,11 +64,12 @@ export const SONGS: readonly Song[] = [
   { id: 'swieci', title: 'Gdy wszyscy święci', icon: '🎺', color: '#ffc36b', bpm: 132, beat: 1, bar: 4, pickup: 3,
     melody: 'c1 e1 f1 g4 -1 c1 e1 f1 g4 -1 c1 e1 f1 g2 e2 c2 e2 d4 -1 e1 e1 d1 c3 c1 e2 g1 g1 f4 -2 e1 f1 g2 e2 c2 d2 c4' },
   { id: 'kukulka', title: 'Kukułka', icon: '🐦', color: '#b7e07a', bpm: 116, beat: 1, bar: 3,
-    melody: 'g1 e1 -1 g1 e1 -1 d1 c1 d1 c2 -1 d1 d1 e1 f1 d1 -1 e1 e1 f1 g1 e1 -1 g1 e1 -1 g1 e1 -1 f1 e1 d1 c2 -1' },
+    melody: 'g2 e1 g2 e1 g0.5 f0.5 e1 d1 c2 -1 d1 d1 e1 f2 d1 e1 e1 f1 g2 e1 g2 e1 g2 e1 g0.5 f0.5 e1 d1 c2 -1' },
   { id: 'owieczka', title: 'Czarna owieczka', icon: '🐏', color: '#c9b8ff', bpm: 104, beat: 1, bar: 4,
     melody: `${SHEEP_A} g1 g0.5 g0.5 f1 f1 e1 e0.5 e0.5 d2 g1 g0.5 g0.5 f1 f1 e1 e0.5 e0.5 d2 ${SHEEP_A}` },
   { id: 'skoczek', title: 'Żabie skoki', icon: '🐸', color: '#8fe08f', bpm: 108, beat: 1, bar: 4,
     melody: 'c1 e1 d1 f1 e1 g1 f1 a1 g1 h1 a1 C1 h2 C2 C1 a1 h1 g1 a1 f1 g1 e1 f1 d1 e1 c1 d2 c2' },
+  ...EXTRA_SONGS,
 ];
 
 export const songById = (id: string): Song | undefined => SONGS.find((s) => s.id === id);

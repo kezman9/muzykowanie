@@ -39,8 +39,12 @@ export interface Arrangement {
 const LETTERS = 'cdefgahC';
 /** Łatwiejsze poziomy są też wolniejsze. */
 const TEMPO: Record<Level, number> = { easy: 0.75, medium: 0.88, hard: 1 };
-const HARMONY_C = [2, 4, 0, 1, 2, 3, 4, 2];
-const HARMONY_G = [4, 4, 4, 1, 6, 1, 4, 4];
+/** Drugi dźwięk do pary dla każdej wysokości, zależnie od tonacji. */
+const HARMONY = {
+  C: [2, 4, 0, 1, 2, 3, 4, 2],
+  F: [2, 3, 4, 5, 2, 3, 4, 5],
+  G: [4, 4, 4, 1, 6, 1, 4, 4],
+} as const;
 
 export function parseMelody(text: string): { notes: MelodyNote[]; length: number } {
   const notes: MelodyNote[] = [];
@@ -69,9 +73,10 @@ export function validateSong(song: Song): string[] {
 }
 
 function partner(song: Song, instrument: InstrumentId, pitch: number): number {
-  // F i D leżą na tej samej strunie, więc gitara dostaje F z A.
-  if (instrument === 'guitar' && pitch === 3) return 5;
-  return (song.keyOfG ? HARMONY_G : HARMONY_C)[pitch]!;
+  const other = HARMONY[song.key ?? 'C'][pitch]!;
+  // Na jednej strunie nie da się zagrać dwóch dźwięków, więc D dostaje G, a F dostaje A.
+  const sameString = GUITAR_POSITIONS[pitch]!.string === GUITAR_POSITIONS[other]!.string;
+  return instrument === 'guitar' && sameString ? (pitch === 3 ? 5 : 4) : other;
 }
 
 interface Voice extends MelodyNote {

@@ -123,7 +123,8 @@ describe('granie', () => {
 
 describe('ustawienia', () => {
   it('mają bezpieczne wartości domyślne', () => {
-    expect(normalizeSettings(null)).toMatchObject({ theme: 'system', labels: true, latencyMs: 0 });
+    expect(normalizeSettings(null)).toMatchObject({ theme: 'system', labels: true, latencyMs: 0, songGroups: false, favorites: [] });
     expect(normalizeSettings({ latencyMs: 9999, theme: 'x' as never })).toMatchObject({ theme: 'system', latencyMs: 300 });
+    expect(normalizeSettings({ favorites: ['oda', 'nie-ma-takiej'] }).favorites).toEqual(['oda']);
   });
 });
