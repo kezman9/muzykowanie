@@ -5,7 +5,7 @@ import { DEFAULT_FEEDBACK, starsFor, type Grade, type SessionResult } from '../r
 import { songById, songsForLevel, SONG_GROUPS, SONGS, usesBlackKeys, type GroupId } from '../songs';
 import { songStats, type Profile, type StatsData } from '../stats';
 import { Animal, ANIMAL_NAMES } from '../visualizers';
-import { Button, Card, Choice, InstrumentThumb, LevelChoice, Screen, Stars } from './components';
+import { Button, Card, Choice, InstrumentThumb, LevelChoice, PolanaLink, Screen, Stars } from './components';
 import type { PlayMode } from './player';
 import { normalizeSettings, type Settings, type Theme } from './settings';
 
@@ -22,16 +22,17 @@ export function HomeScreen({ profile, onInstrument, onProfiles, onDuel, onStats,
   return (
     <main className="mx-auto flex h-dvh min-h-80 w-full max-w-5xl flex-col gap-3 p-4">
       <header className="flex flex-wrap items-center gap-2">
-        <h1 className="grow text-3xl font-extrabold text-ink sm:text-4xl">Muzykowanie</h1>
-        <Button onClick={onProfiles}>
+        <PolanaLink />
+        <h1 className="grow text-3xl font-extrabold text-ink lg:text-4xl">Muzykowanie</h1>
+        <Button className="max-lg:px-3" onClick={onProfiles}>
           <Animal id={profile?.animal ?? 'fox'} className="size-8" />
           {profile?.name ?? 'Kto gra?'}
         </Button>
-        <Button tone="pink" onClick={onDuel}>We dwoje</Button>
-        <Button tone="sun" onClick={onStats}>Wyniki</Button>
-        <Button onClick={onSettings}>Ustawienia</Button>
+        <Button className="max-lg:px-3" tone="pink" onClick={onDuel}>We dwoje</Button>
+        <Button className="max-lg:px-3" tone="sun" onClick={onStats}>Wyniki</Button>
+        <Button className="max-lg:px-3" onClick={onSettings}>Ustawienia</Button>
       </header>
-      <div className="grid min-h-0 grow auto-rows-frgrid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid min-h-0 grow auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3">
         {INSTRUMENTS.map((i) => (
           <button key={i.id} type="button" onClick={() => onInstrument(i.id)}
             className="chunky relative flex min-h-0 flex-col items-center justify-center overflow-hidden rounded-3xl bg-card p-2 text-ink">

@@ -20,3 +20,4 @@ Polska aplikacja PWA do nauki gry na instrumentach dla dzieci. Najpierw przeczyt
 - Piosenki tylko z domeny publicznej, bez słów, ze źródłem nut w `docs/SONGS.md`.
 - Nigdy nie commituj `.env` ani tokenów.
 - Push do `main` od razu publikuje stronę.
+- Domek na ekranie startowym prowadzi do Polany (https://kezman9.github.io/), wspólnej strony z grami. Zostaw go tam i nie dodawaj w trakcie gry.

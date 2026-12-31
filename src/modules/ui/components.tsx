@@ -31,6 +31,16 @@ export function BackButton({ onClick }: { onClick(): void }) {
   );
 }
 
+/** Wyjście do Polany, wspólnej strony z grami. Tylko na ekranie startowym. */
+export const PolanaLink = () => (
+  <a href="https://kezman9.github.io/" aria-label="Wróć do Polany" title="Wróć do Polany"
+    className={`chunky inline-flex size-12 shrink-0 items-center justify-center rounded-2xl ${TONES.sky}`}>
+    <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />
+    </svg>
+  </a>
+);
+
 export function Screen({ title, onBack, actions, children }: { title: string; onBack(): void; actions?: ReactNode; children: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-4 p-4 pb-10">
