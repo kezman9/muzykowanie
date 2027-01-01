@@ -1,4 +1,6 @@
-import { INSTRUMENTS, LEVELS, loadJson, saveJson, type AnimalId, type InstrumentId, type Level } from '../core';
+import {
+  INSTRUMENTS, LEVELS, loadJson, saveJson, SKIN_IDS, type AnimalId, type InstrumentId, type Level, type SkinId,
+} from '../core';
 import { starsFor, type SessionResult } from '../rhythm-engine';
 import { songById } from '../songs';
 
@@ -26,6 +28,13 @@ export interface StatsData {
   profiles: Profile[];
   activeId: string | null;
   attempts: Attempt[];
+  /**
+   * Piosenki zagrane idealnie, jako `profil|instrument|piosenka`. Zapisane osobno,
+   * bo najstarsze próby znikają z historii, a zdobyte wyglądy mają zostać na zawsze.
+   */
+  perfect: string[];
+  /** Założone wyglądy, klucz `profil|instrument`. */
+  worn: Record<string, SkinId>;
 }
 
 export interface LevelStats {
@@ -49,7 +58,11 @@ export interface SongStats {
 
 const KEY = 'muzykowanie.stats.v1';
 const MAX_ATTEMPTS = 1000;
-export const EMPTY_STATS: StatsData = { profiles: [], activeId: null, attempts: [] };
+/** Dokładność, od której wykonanie liczy się jako idealne. */
+export const PERFECT_ACCURACY = 90;
+export const EMPTY_STATS: StatsData = { profiles: [], activeId: null, attempts: [], perfect: [], worn: {} };
+
+const perfectKey = (a: Pick<Attempt, 'profileId' | 'instrument' | 'songId'>) => `${a.profileId}|${a.instrument}|${a.songId}`;
 
 export function loadStats(): StatsData {
   const data = loadJson<Partial<StatsData>>(KEY, {});
@@ -58,7 +71,12 @@ export function loadStats(): StatsData {
     (a) => songById(a.songId) && INSTRUMENTS.some((i) => i.id === a.instrument) && LEVELS.some((l) => l.id === a.level),
   );
   const activeId = profiles.some((p) => p.id === data?.activeId) ? data!.activeId! : (profiles[0]?.id ?? null);
-  return { profiles, activeId, attempts };
+  // Przed wprowadzeniem wyglądów nie było listy `perfect`, więc powstaje z historii prób.
+  const perfect = Array.isArray(data?.perfect)
+    ? data.perfect.filter((k) => typeof k === 'string')
+    : [...new Set(attempts.filter((a) => a.accuracy >= PERFECT_ACCURACY).map(perfectKey))];
+  const worn = Object.fromEntries(Object.entries(data?.worn ?? {}).filter(([, skin]) => SKIN_IDS.includes(skin)));
+  return { profiles, activeId, attempts, perfect, worn };
 }
 
 export const saveStats = (data: StatsData): boolean => saveJson(KEY, data);
@@ -74,14 +92,41 @@ export function removeProfile(data: StatsData, id: string): StatsData {
     profiles,
     activeId: data.activeId === id ? (profiles[0]?.id ?? null) : data.activeId,
     attempts: data.attempts.filter((a) => a.profileId !== id),
+    perfect: data.perfect.filter((k) => !k.startsWith(`${id}|`)),
+    worn: Object.fromEntries(Object.entries(data.worn).filter(([k]) => !k.startsWith(`${id}|`))),
   };
 }
+
+/** Przenosi wyniki i wyglądy, np. od gościa do pierwszego profilu. */
+export function moveResults(data: StatsData, from: string, to: string): StatsData {
+  const move = (key: string) => (key.startsWith(`${from}|`) ? to + key.slice(from.length) : key);
+  return {
+    ...data,
+    attempts: data.attempts.map((a) => (a.profileId === from ? { ...a, profileId: to } : a)),
+    perfect: [...new Set(data.perfect.map(move))],
+    worn: Object.fromEntries(Object.entries(data.worn).map(([k, skin]) => [move(k), skin])),
+  };
+}
+
+/** Ile różnych piosenek ta osoba zagrała idealnie na tym instrumencie. */
+export const perfectSongs = (data: StatsData, profileId: string, instrument: InstrumentId): number =>
+  data.perfect.filter((k) => k.startsWith(`${profileId}|${instrument}|`)).length;
+
+export const wornSkin = (data: StatsData, profileId: string, instrument: InstrumentId): SkinId =>
+  data.worn[`${profileId}|${instrument}`] ?? 'classic';
+
+export const wearSkin = (data: StatsData, profileId: string, instrument: InstrumentId, skin: SkinId): StatsData => ({
+  ...data,
+  worn: { ...data.worn, [`${profileId}|${instrument}`]: skin },
+});
 
 export function addAttempt(
   data: StatsData,
   who: Pick<Attempt, 'profileId' | 'songId' | 'instrument' | 'level'>,
   result: SessionResult,
   at = Date.now(),
+  /** Gra we dwoje nie odblokowuje wyglądów. */
+  unlocks = true,
 ): StatsData {
   const attempt: Attempt = {
     ...who,
@@ -92,7 +137,13 @@ export function addAttempt(
     total: result.total,
     at,
   };
-  return { ...data, attempts: [...data.attempts, attempt].slice(-MAX_ATTEMPTS) };
+  const key = perfectKey(attempt);
+  const earned = unlocks && attempt.accuracy >= PERFECT_ACCURACY && !data.perfect.includes(key);
+  return {
+    ...data,
+    attempts: [...data.attempts, attempt].slice(-MAX_ATTEMPTS),
+    perfect: earned ? [...data.perfect, key] : data.perfect,
+  };
 }
 
 function rate(attempts: Attempt[]) {

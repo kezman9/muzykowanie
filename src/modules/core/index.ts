@@ -14,6 +14,10 @@ export interface InstrumentInfo {
 
 export type AnimalId = 'owl' | 'hedgehog' | 'fox' | 'bear' | 'frog' | 'rabbit';
 
+/** Wyglądy instrumentów. `classic` mają wszyscy od początku. */
+export const SKIN_IDS = ['classic', 'winter', 'ocean', 'candy', 'space', 'gold'] as const;
+export type SkinId = (typeof SKIN_IDS)[number];
+
 export const INSTRUMENTS: readonly InstrumentInfo[] = [
   { id: 'piano', name: 'Pianino', animal: 'owl', keys: 8, hold: false },
   { id: 'xylophone', name: 'Ksylofon', animal: 'hedgehog', keys: 8, hold: false },

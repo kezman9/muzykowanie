@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { AudioEngine } from '../audio-synth';
-import { blackKeys, instrumentInfo, levelName, WHITE_KEYS, type InstrumentId } from '../core';
+import { blackKeys, instrumentInfo, levelName, WHITE_KEYS, type InstrumentId, type SkinId } from '../core';
 import type { PlaySet } from '../duel-mode';
 import type { SessionResult } from '../rhythm-engine';
 import { arrange, songById } from '../songs';
@@ -8,6 +8,7 @@ import { Animal, InstrumentView, keyCenter, NotesLayer, VIEW } from '../visualiz
 import { BackButton, Button, InstrumentTabs } from './components';
 import { Player, type PlayMode, type PlayerOptions } from './player';
 import type { Settings } from './settings';
+import { Wardrobe } from './wardrobe';
 
 export const audio = new AudioEngine();
 
@@ -80,10 +81,10 @@ function usePlayer(options: Omit<PlayerOptions, 'audio'>, paused: boolean): Play
   return player;
 }
 
-function Stage({ player, instrument, labels }: { player: Player; instrument: InstrumentId; labels: boolean }) {
+function Stage({ player, instrument, labels, skin }: { player: Player; instrument: InstrumentId; labels: boolean; skin: SkinId }) {
   return (
     <svg viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} className="stage min-h-0 w-full grow" onPointerDownCapture={() => audio.unlock()} onContextMenu={(e) => e.preventDefault()}>
-      <InstrumentView instrument={instrument} base={player.base} blacks={player.blacks} pressedMask={player.pressedMask} hintMask={player.hintMask}
+      <InstrumentView instrument={instrument} base={player.base} blacks={player.blacks} skin={skin} pressedMask={player.pressedMask} hintMask={player.hintMask}
         fret={player.shownFret} hintFret={player.hintFret} labels={labels}
         onPress={player.press} onRelease={player.release} onFretDown={player.fretDown} onFretUp={player.fretUp} />
       {!player.free && player.segment && (
@@ -118,9 +119,12 @@ function RotateHint() {
   );
 }
 
-export function FreeScreen({ instrument, settings, onBack, onInstrument, onSongs }: {
+export function FreeScreen({ instrument, settings, skin, perfect, onSkin, onBack, onInstrument, onSongs }: {
   instrument: InstrumentId;
   settings: Settings;
+  skin: SkinId;
+  perfect: number;
+  onSkin(skin: SkinId): void;
   onBack(): void;
   onInstrument(id: InstrumentId): void;
   onSongs(): void;
@@ -133,23 +137,25 @@ export function FreeScreen({ instrument, settings, onBack, onInstrument, onSongs
       <header className="flex items-center justify-between gap-2">
         <BackButton onClick={onBack} />
         <InstrumentTabs value={instrument} onChange={onInstrument} />
+        <Wardrobe instrument={instrument} skin={skin} perfect={perfect} onSkin={onSkin} />
         <Button tone="primary" onClick={onSongs} className="shrink-0">Piosenki</Button>
       </header>
       <div className="relative flex min-h-0 grow flex-col">
         {(instrument === 'piano' || instrument === 'xylophone') && (
-          <Animal id={animal} className={`pointer-events-none absolute left-1/2 top-[4%] h-[36%] -translate-x-1/2 ${player.pressedMask ? 'dance' : ''}`} />
+          <Animal id={animal} skin={skin} className={`pointer-events-none absolute left-1/2 top-[4%] h-[36%] -translate-x-1/2 ${player.pressedMask ? 'dance' : ''}`} />
         )}
-        <Stage player={player} instrument={instrument} labels={settings.labels} />
+        <Stage player={player} instrument={instrument} labels={settings.labels} skin={skin} />
       </div>
       <RotateHint />
     </main>
   );
 }
 
-export function SongScreen({ set, mode, settings, heading, onBack, onRestart, onDone }: {
+export function SongScreen({ set, mode, settings, skin, heading, onBack, onRestart, onDone }: {
   set: PlaySet;
   mode: PlayMode;
   settings: Settings;
+  skin: SkinId;
   /** Imię gracza w trybie dwuosobowym. */
   heading?: string;
   onBack(): void;
@@ -196,13 +202,13 @@ export function SongScreen({ set, mode, settings, heading, onBack, onRestart, on
           </div>
         </div>
         {turn && <span className={`shrink-0 rounded-2xl border-3 border-line px-3 py-1 text-lg font-extrabold ${auto ? 'bg-[#8fd0ff] text-[#10263a]' : 'bg-[#6fdc7c] text-[#1f2a1c]'}`}>{turn}</span>}
-        <Animal id={instrumentInfo(set.instrument).animal} className={`size-12 shrink-0 ${player.pressedMask ? 'dance' : ''}`} />
+        <Animal id={instrumentInfo(set.instrument).animal} skin={skin} className={`size-12 shrink-0 ${player.pressedMask ? 'dance' : ''}`} />
         <Button tone="sun" aria-label="Pauza" onClick={() => setPaused(true)} className="shrink-0 px-3">
           <svg viewBox="0 0 24 24" className="size-7" fill="currentColor" aria-hidden><rect x="5" y="4" width="5" height="16" rx="1.5" /><rect x="14" y="4" width="5" height="16" rx="1.5" /></svg>
         </Button>
       </header>
       <div className="relative flex min-h-0 grow flex-col">
-        <Stage player={player} instrument={set.instrument} labels={settings.labels} />
+        <Stage player={player} instrument={set.instrument} labels={settings.labels} skin={skin} />
         {countdown > 0 && (
           <span key={countdown} className="countdown pointer-events-none absolute inset-0 m-auto size-fit text-8xl font-extrabold">{countdown}</span>
         )}

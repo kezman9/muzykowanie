@@ -1,15 +1,17 @@
-import { memo, type PointerEvent, type ReactNode } from 'react';
+import { memo, useId, type PointerEvent, type ReactNode } from 'react';
 import {
   blackKeys, DRUMS, GUITAR_STRING_COLORS, GUITAR_STRING_NAMES, instrumentInfo, pitchColor, pitchName, pitchOfKey, WHITE_KEYS,
-  type Base, type InstrumentId,
+  type Base, type InstrumentId, type SkinId,
 } from '../core';
 import { FRETS, FRET_Y, HIT_Y, keyCenter, keyRadius, LANE, STRING, VIEW } from './geometry';
+import { Ornament, ORNAMENT_SPOTS, paletteOf, SkinPattern, type Palette } from './skins';
 
 export interface InstrumentViewProps {
   instrument: InstrumentId;
   /** Początek klawiatury. */
   base: Base;
   blacks: boolean;
+  skin: SkinId;
   /** Wciśnięte klawisze jako maska bitowa, dzięki czemu `memo` działa. */
   pressedMask: number;
   /** Klawisze do zagrania teraz, jako maska bitowa. */
@@ -29,59 +31,79 @@ const has = (mask: number, bit: number) => (mask & (1 << bit)) !== 0;
 const RAMP = Array.from({ length: 8 }, (_, i) => keyCenter('sax', i));
 const SAX_TUBE = `M${RAMP[0]!.x - 20} ${RAMP[0]!.y} ${RAMP.map((p) => `L${p.x} ${p.y}`).join(' ')} L945 145`;
 
-const BACKDROPS: Record<InstrumentId, ReactNode> = {
-  piano: (
-    <>
-      <rect x="18" y="238" width="964" height="236" rx="34" fill="#8b4a2f" stroke={INK} strokeWidth="5" />
-      <rect x="30" y="247" width="940" height="214" rx="22" fill="#5d2e1e" />
-    </>
-  ),
-  xylophone: (
-    <>
-      <path d="M22 208 Q20 200 30 200 L968 262 Q982 263 982 276 L982 396 Q982 408 968 410 L36 474 Q20 475 20 460Z" fill="#c98549" stroke={INK} strokeWidth="5" />
-      <path d="M36 252 L968 296 M36 420 L968 374" stroke="#8b5630" strokeWidth="13" strokeLinecap="round" />
-    </>
-  ),
-  guitar: (
-    <>
-      <path d="M640 150 L985 165 L985 252 L640 266Z" fill="#7a4526" stroke={INK} strokeWidth="5" />
-      <path d="M30 230 C10 60 120 10 270 24 C380 36 400 66 490 52 C620 30 690 90 690 208 C690 330 620 392 490 368 C400 352 380 440 270 450 C110 462 45 390 30 230Z" fill="#ef9a45" stroke={INK} strokeWidth="6" />
-      <path d="M50 230 C36 82 130 34 268 46 C372 56 396 88 492 74 C606 56 666 106 666 208 C666 312 606 366 492 346 C396 330 372 416 268 428 C126 438 62 374 50 230Z" fill="#ffbb66" />
-      <circle cx="430" cy="210" r="98" fill="#5d2e1e" stroke="#c46a2a" strokeWidth="12" />
-      <rect x="66" y="36" width="20" height="404" rx="10" fill="#7a4526" stroke={INK} strokeWidth="4" />
-      <rect x="642" y="36" width="20" height="404" rx="10" fill="#7a4526" stroke={INK} strokeWidth="4" />
-    </>
-  ),
-  drums: (
-    <g stroke={INK} strokeWidth="9" strokeLinecap="round" opacity="0.55">
-      <path d="M130 205 V455 M130 420 L85 462 M130 420 L160 458" />
-      <path d="M800 132 V300 M430 420 L405 474 M590 420 L615 474" />
-    </g>
-  ),
-  sax: (
-    <>
-      <path d={SAX_TUBE} fill="none" stroke={INK} strokeWidth="136" strokeLinejoin="round" strokeLinecap="round" />
-      <path d={`M150 395 C40 400 30 330 60 230`} fill="none" stroke={INK} strokeWidth="96" />
-      <path d={`M150 395 C40 400 30 330 60 230`} fill="none" stroke="#f5b52e" strokeWidth="86" />
-      <path d={SAX_TUBE} fill="none" stroke="#f5b52e" strokeWidth="126" strokeLinejoin="round" strokeLinecap="round" />
-      <path d={SAX_TUBE} fill="none" stroke="#ffd766" strokeWidth="26" strokeLinejoin="round" strokeLinecap="round" transform="translate(0 -44)" />
-      <ellipse cx="92" cy="190" rx="86" ry="44" fill="#f5b52e" stroke={INK} strokeWidth="5" transform="rotate(-8 92 190)" />
-      <ellipse cx="92" cy="188" rx="64" ry="28" fill="#9b5a12" stroke={INK} strokeWidth="4" transform="rotate(-8 92 188)" />
-      <rect x="925" y="92" width="34" height="104" rx="14" fill="#7a4526" stroke={INK} strokeWidth="5" />
-      <path d="M958 108 L994 122 L994 158 L958 180Z" fill="#3b2a20" />
-    </>
-  ),
-  flute: (
-    <>
-      <path d="M150 182 H935 Q972 182 972 222 V352 Q972 392 935 392 H150 L104 360 V214Z" fill="#7bc6a4" stroke={INK} strokeWidth="6" />
-      <path d="M160 200 H930" stroke="#b9ead4" strokeWidth="14" strokeLinecap="round" />
-      <path d="M112 226 L28 248 Q14 254 14 268 V306 Q14 320 28 326 L112 348Z" fill="#ffcf70" stroke={INK} strokeWidth="6" />
-      <rect x="62" y="262" width="34" height="50" rx="7" fill="#7a4526" stroke={INK} strokeWidth="4" />
-      <rect x="112" y="196" width="26" height="182" rx="12" fill="#ff8a5c" stroke={INK} strokeWidth="5" />
-      <rect x="944" y="172" width="34" height="230" rx="14" fill="#ff8a5c" stroke={INK} strokeWidth="5" />
-    </>
-  ),
-};
+const GUITAR_BODY = 'M30 230 C10 60 120 10 270 24 C380 36 400 66 490 52 C620 30 690 90 690 208 C690 330 620 392 490 368 C400 352 380 440 270 450 C110 462 45 390 30 230Z';
+const GUITAR_TOP = 'M50 230 C36 82 130 34 268 46 C372 56 396 88 492 74 C606 56 666 106 666 208 C666 312 606 366 492 346 C396 330 372 416 268 428 C126 438 62 374 50 230Z';
+const XYLO_FRAME = 'M22 208 Q20 200 30 200 L968 262 Q982 263 982 276 L982 396 Q982 408 968 410 L36 474 Q20 475 20 460Z';
+const FLUTE_TUBE = 'M150 182 H935 Q972 182 972 222 V352 Q972 392 935 392 H150 L104 360 V214Z';
+const SAX_NECK = 'M150 395 C40 400 30 330 60 230';
+
+/** Obudowa instrumentu. `pattern` to wypełnienie desenia wybranego wyglądu. */
+function backdrop(instrument: InstrumentId, p: Palette, pattern: string): ReactNode {
+  switch (instrument) {
+    case 'piano':
+      return (
+        <>
+          <rect x="18" y="238" width="964" height="236" rx="34" fill={p.body} stroke={INK} strokeWidth="5" />
+          <rect x="18" y="238" width="964" height="236" rx="34" fill={pattern} />
+          <rect x="30" y="247" width="940" height="214" rx="22" fill={p.dark} />
+        </>
+      );
+    case 'xylophone':
+      return (
+        <>
+          <path d={XYLO_FRAME} fill={p.body} stroke={INK} strokeWidth="5" />
+          <path d={XYLO_FRAME} fill={pattern} />
+          <path d="M36 252 L968 296 M36 420 L968 374" stroke={p.dark} strokeWidth="13" strokeLinecap="round" />
+        </>
+      );
+    case 'guitar':
+      return (
+        <>
+          <path d="M640 150 L985 165 L985 252 L640 266Z" fill={p.dark} stroke={INK} strokeWidth="5" />
+          <path d={GUITAR_BODY} fill={p.body} stroke={INK} strokeWidth="6" />
+          <path d={GUITAR_TOP} fill={p.light} />
+          <path d={GUITAR_BODY} fill={pattern} />
+          <circle cx="430" cy="210" r="98" fill={p.deep} stroke={p.ring} strokeWidth="12" />
+          <rect x="66" y="36" width="20" height="404" rx="10" fill={p.dark} stroke={INK} strokeWidth="4" />
+          <rect x="642" y="36" width="20" height="404" rx="10" fill={p.dark} stroke={INK} strokeWidth="4" />
+        </>
+      );
+    case 'drums':
+      return (
+        <g stroke={p.dark} strokeWidth="9" strokeLinecap="round" opacity={p.dark === INK ? 0.55 : 1}>
+          <path d="M130 205 V455 M130 420 L85 462 M130 420 L160 458" />
+          <path d="M800 132 V300 M430 420 L405 474 M590 420 L615 474" />
+        </g>
+      );
+    case 'sax':
+      return (
+        <>
+          <path d={SAX_TUBE} fill="none" stroke={INK} strokeWidth="136" strokeLinejoin="round" strokeLinecap="round" />
+          <path d={SAX_NECK} fill="none" stroke={INK} strokeWidth="96" />
+          <path d={SAX_NECK} fill="none" stroke={p.body} strokeWidth="86" />
+          <path d={SAX_TUBE} fill="none" stroke={p.body} strokeWidth="126" strokeLinejoin="round" strokeLinecap="round" />
+          <path d={SAX_TUBE} fill="none" stroke={p.light} strokeWidth="26" strokeLinejoin="round" strokeLinecap="round" transform="translate(0 -44)" />
+          <path d={SAX_TUBE} fill="none" stroke={pattern} strokeWidth="126" strokeLinejoin="round" strokeLinecap="round" />
+          <ellipse cx="92" cy="190" rx="86" ry="44" fill={p.body} stroke={INK} strokeWidth="5" transform="rotate(-8 92 190)" />
+          <ellipse cx="92" cy="188" rx="64" ry="28" fill={p.deep} stroke={INK} strokeWidth="4" transform="rotate(-8 92 188)" />
+          <rect x="925" y="92" width="34" height="104" rx="14" fill={p.dark} stroke={INK} strokeWidth="5" />
+          <path d="M958 108 L994 122 L994 158 L958 180Z" fill={INK} />
+        </>
+      );
+    case 'flute':
+      return (
+        <>
+          <path d={FLUTE_TUBE} fill={p.body} stroke={INK} strokeWidth="6" />
+          <path d={FLUTE_TUBE} fill={pattern} />
+          <path d="M160 200 H930" stroke={p.light} strokeWidth="14" strokeLinecap="round" />
+          <path d="M112 226 L28 248 Q14 254 14 268 V306 Q14 320 28 326 L112 348Z" fill={p.accent} stroke={INK} strokeWidth="6" />
+          <rect x="62" y="262" width="34" height="50" rx="7" fill={p.dark} stroke={INK} strokeWidth="4" />
+          <rect x="112" y="196" width="26" height="182" rx="12" fill={p.ring} stroke={INK} strokeWidth="5" />
+          <rect x="944" y="172" width="34" height="230" rx="14" fill={p.ring} stroke={INK} strokeWidth="5" />
+        </>
+      );
+  }
+}
 
 function blackShape(instrument: InstrumentId, key: number, down: boolean): ReactNode {
   const { x, y } = keyCenter(instrument, key);
@@ -108,7 +130,7 @@ function blackShape(instrument: InstrumentId, key: number, down: boolean): React
   );
 }
 
-function keyShape(instrument: InstrumentId, key: number, base: Base, down: boolean): ReactNode {
+function keyShape(instrument: InstrumentId, key: number, base: Base, down: boolean, skin: SkinId): ReactNode {
   if (key >= WHITE_KEYS) return blackShape(instrument, key, down);
   const { x, y } = keyCenter(instrument, key);
   const r = keyRadius(instrument, key);
@@ -156,8 +178,9 @@ function keyShape(instrument: InstrumentId, key: number, base: Base, down: boole
         <>
           <circle cx={x} cy={y + 14} r={r} fill={drum.color} stroke={INK} strokeWidth="5" style={{ filter: 'brightness(.62)' }} />
           <circle cx={x} cy={y + push} r={r} fill={drum.color} stroke={INK} strokeWidth="5" />
-          <circle cx={x} cy={y + push} r={r * 0.78} fill="#fffaf0" stroke={INK} strokeWidth="3" />
+          <circle cx={x} cy={y + push} r={r * 0.78} fill={paletteOf('drums', skin).head} stroke={INK} strokeWidth="3" />
           <circle cx={x} cy={y + push} r={r * 0.42} fill={drum.color} opacity="0.35" />
+          <Ornament skin={skin} at={{ x, y: y + push }} size={r * 0.72} />
         </>
       );
     }
@@ -177,7 +200,7 @@ function keyLabel(instrument: InstrumentId, key: number, base: Base): ReactNode 
   if (instrument === 'drums') return null;
   if (instrument === 'guitar') {
     return (
-      <text x="106" y={keyCenter(instrument, key).y - 9} className="key-label" fontSize="22" fill={INK}>
+      <text x="106" y={keyCenter(instrument, key).y - 9} className="key-label" fontSize="22" fill={INK} stroke="#fffaf0" strokeWidth="5" paintOrder="stroke" strokeLinejoin="round">
         {GUITAR_STRING_NAMES[key]}
       </text>
     );
@@ -202,7 +225,8 @@ const keyName = (instrument: InstrumentId, key: number, base: Base) =>
   instrument === 'drums' ? DRUMS[key]!.name : instrument === 'guitar' ? `Struna ${GUITAR_STRING_NAMES[key]}` : `Dźwięk ${pitchName(pitchOfKey(key, base))}`;
 
 export const InstrumentView = memo(function InstrumentView(props: InstrumentViewProps) {
-  const { instrument, base, blacks, pressedMask, hintMask, fret, hintFret, labels, onPress, onRelease, onFretDown, onFretUp } = props;
+  const patternId = useId();
+  const { instrument, base, blacks, skin, pressedMask, hintMask, fret, hintFret, labels, onPress, onRelease, onFretDown, onFretUp } = props;
   const start = (action: () => void) => (e: PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -212,7 +236,9 @@ export const InstrumentView = memo(function InstrumentView(props: InstrumentView
 
   return (
     <g>
-      {BACKDROPS[instrument]}
+      {skin !== 'classic' && <defs><SkinPattern id={patternId} skin={skin} /></defs>}
+      {backdrop(instrument, paletteOf(instrument, skin), skin === 'classic' ? 'none' : `url(#${patternId})`)}
+      {ORNAMENT_SPOTS[instrument].map((spot) => <Ornament key={`${spot.x}-${spot.y}`} skin={skin} at={spot} size={spot.size} />)}
       {instrument === 'guitar' &&
         FRETS.map((x, i) => {
           const n = i + 1;
@@ -234,7 +260,7 @@ export const InstrumentView = memo(function InstrumentView(props: InstrumentView
           <g key={key} role="button" aria-label={keyName(instrument, key, base)} data-key={key}
             className={has(hintMask, key) ? 'key hint' : 'key'}
             onPointerDown={start(() => onPress(key))} onPointerUp={release} onPointerCancel={release}>
-            {keyShape(instrument, key, base, has(pressedMask, key))}
+            {keyShape(instrument, key, base, has(pressedMask, key), skin)}
             {labels && keyLabel(instrument, key, base)}
           </g>
         );

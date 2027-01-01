@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { type InstrumentId, type Level } from '../core';
+import { type InstrumentId, type Level, type SkinId } from '../core';
 import type { PlaySet } from '../duel-mode';
 import type { SessionResult } from '../rhythm-engine';
-import { addAttempt, addProfile, loadStats, removeProfile, saveStats, type StatsData } from '../stats';
+import { justUnlocked, type SkinInfo } from '../skins';
+import {
+  addAttempt, addProfile, loadStats, moveResults, perfectSongs, removeProfile, saveStats, wearSkin, wornSkin, type StatsData,
+} from '../stats';
 import type { GroupId } from '../songs';
 import { DuelResultScreen, DuelSetupScreen, DuelTurnScreen, type DuelPlayer } from './duel';
 import { HomeScreen, ProfilesScreen, ResultScreen, SettingsScreen, SongsScreen, StatsScreen } from './menus';
@@ -20,7 +23,7 @@ type Route =
   | { name: 'home' | 'stats' | 'settings' | 'profiles' | 'duelSetup' }
   | { name: 'free' | 'songs'; instrument: InstrumentId }
   | { name: 'play'; set: PlaySet; mode: PlayMode; run: number }
-  | { name: 'result'; set: PlaySet; result: SessionResult }
+  | { name: 'result'; set: PlaySet; result: SessionResult; unlocked: SkinInfo | null }
   | { name: 'duelTurn'; duel: Duel }
   | { name: 'duelPlay'; duel: Duel; run: number }
   | { name: 'duelResult'; duel: Duel };
@@ -90,6 +93,8 @@ export function App() {
   const profile = stats.profiles.find((p) => p.id === stats.activeId) ?? null;
   const profileId = profile?.id ?? GUEST;
   const { route } = nav;
+  const skinOf = (instrument: InstrumentId) => wornSkin(stats, profileId, instrument);
+  const wear = (instrument: InstrumentId) => (skin: SkinId) => changeStats(wearSkin(stats, profileId, instrument, skin));
 
   const play = (set: PlaySet, mode: PlayMode) => {
     audio.unlock();
@@ -99,7 +104,7 @@ export function App() {
   const finishDuelTurn = (duel: Duel, result: SessionResult) => {
     const turn = duel.results.length as 0 | 1;
     const player = duel.players[turn];
-    if (player.profileId) changeStats(addAttempt(stats, { profileId: player.profileId, ...duel.sets[turn] }, result));
+    if (player.profileId) changeStats(addAttempt(stats, { profileId: player.profileId, ...duel.sets[turn] }, result, Date.now(), false));
     audio.cheer();
     const next = { ...duel, results: [...duel.results, result] };
     nav.replace(turn === 0 ? { name: 'duelTurn', duel: next } : { name: 'duelResult', duel: next });
@@ -109,7 +114,7 @@ export function App() {
   switch (route.name) {
     case 'home':
       screen = (
-        <HomeScreen profile={profile}
+        <HomeScreen profile={profile} skinOf={skinOf}
           onInstrument={(instrument) => { audio.unlock(); nav.push({ name: 'free', instrument }); }}
           onProfiles={() => nav.push({ name: 'profiles' })} onDuel={() => nav.push({ name: 'duelSetup' })}
           onStats={() => nav.push({ name: 'stats' })} onSettings={() => nav.push({ name: 'settings' })} />
@@ -118,6 +123,7 @@ export function App() {
     case 'free':
       screen = (
         <FreeScreen key={route.instrument} instrument={route.instrument} settings={settings} onBack={nav.back}
+          skin={skinOf(route.instrument)} perfect={perfectSongs(stats, profileId, route.instrument)} onSkin={wear(route.instrument)}
           onInstrument={(instrument) => nav.replace({ name: 'free', instrument })}
           onSongs={() => nav.push({ name: 'songs', instrument: route.instrument })} />
       );
@@ -131,20 +137,25 @@ export function App() {
       break;
     case 'play':
       screen = (
-        <SongScreen key={`${route.mode}${route.run}`} set={route.set} mode={route.mode} settings={settings} onBack={nav.back}
+        <SongScreen key={`${route.mode}${route.run}`} set={route.set} mode={route.mode} settings={settings} skin={skinOf(route.set.instrument)} onBack={nav.back}
           onRestart={() => nav.replace({ ...route, run: route.run + 1 })}
           onDone={(result) => {
             // Po podglądzie od razu kolej dziecka.
             if (!result) return nav.replace({ ...route, mode: 'play', run: 0 });
-            changeStats(addAttempt(stats, { profileId, ...route.set }, result));
+            const next = addAttempt(stats, { profileId, ...route.set }, result);
+            const { instrument } = route.set;
+            const unlocked = justUnlocked(perfectSongs(stats, profileId, instrument), perfectSongs(next, profileId, instrument));
+            changeStats(next);
             audio.cheer();
-            nav.replace({ name: 'result', set: route.set, result });
+            nav.replace({ name: 'result', set: route.set, result, unlocked });
           }} />
       );
       break;
     case 'result':
       screen = (
-        <ResultScreen set={route.set} result={route.result} settings={settings} onSongs={nav.back}
+        <ResultScreen set={route.set} result={route.result} settings={settings} unlocked={route.unlocked}
+          skin={skinOf(route.set.instrument)} perfect={perfectSongs(stats, profileId, route.set.instrument)} onSkin={wear(route.set.instrument)}
+          onSongs={nav.back}
           onAgain={() => nav.replace({ name: 'play', set: route.set, mode: 'play', run: 0 })} />
       );
       break;
@@ -167,7 +178,8 @@ export function App() {
       const { duel } = route;
       const turn = duel.results.length as 0 | 1;
       screen = (
-        <SongScreen key={`${turn}-${route.run}`} set={duel.sets[turn]} mode="play" settings={settings} heading={duel.players[turn].name}
+        <SongScreen key={`${turn}-${route.run}`} set={duel.sets[turn]} mode="play" settings={settings}
+          skin={wornSkin(stats, duel.players[turn].profileId ?? GUEST, duel.sets[turn].instrument)} heading={duel.players[turn].name}
           onBack={nav.back} onRestart={() => nav.replace({ ...route, run: route.run + 1 })}
           onDone={(result) => result && finishDuelTurn(duel, result)} />
       );
@@ -196,7 +208,7 @@ export function App() {
           onRemove={(id) => changeStats(removeProfile(stats, id))}
           onAdd={(name, animal) => {
             const next = addProfile(stats, name, animal);
-            changeStats({ ...next, attempts: next.attempts.map((a) => (a.profileId === GUEST ? { ...a, profileId: next.activeId! } : a)) });
+            changeStats(moveResults(next, GUEST, next.activeId!));
             nav.back();
           }} />
       );

@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { INSTRUMENTS, instrumentInfo, levelName, LEVELS, type AnimalId, type InstrumentId, type Level } from '../core';
+import { INSTRUMENTS, instrumentInfo, levelName, LEVELS, type AnimalId, type InstrumentId, type Level, type SkinId } from '../core';
 import type { PlaySet } from '../duel-mode';
 import { DEFAULT_FEEDBACK, starsFor, type Grade, type SessionResult } from '../rhythm-engine';
 import { songById, songsForLevel, SONG_GROUPS, SONGS, usesBlackKeys, type GroupId } from '../songs';
+import type { SkinInfo } from '../skins';
 import { songStats, type Profile, type StatsData } from '../stats';
 import { Animal, ANIMAL_NAMES } from '../visualizers';
 import { Button, Card, Choice, InstrumentThumb, LevelChoice, PolanaLink, Screen, Stars } from './components';
 import type { PlayMode } from './player';
 import { normalizeSettings, type Settings, type Theme } from './settings';
+import { SkinReward } from './wardrobe';
 
 const field = 'min-h-12 rounded-xl border-3 border-line bg-field px-3 text-lg text-ink';
 
-export function HomeScreen({ profile, onInstrument, onProfiles, onDuel, onStats, onSettings }: {
+export function HomeScreen({ profile, skinOf, onInstrument, onProfiles, onDuel, onStats, onSettings }: {
   profile: Profile | null;
+  skinOf(id: InstrumentId): SkinId;
   onInstrument(id: InstrumentId): void;
   onProfiles(): void;
   onDuel(): void;
@@ -36,9 +39,9 @@ export function HomeScreen({ profile, onInstrument, onProfiles, onDuel, onStats,
         {INSTRUMENTS.map((i) => (
           <button key={i.id} type="button" onClick={() => onInstrument(i.id)}
             className="chunky relative flex min-h-0 flex-col items-center justify-center overflow-hidden rounded-3xl bg-card p-2 text-ink">
-            <InstrumentThumb id={i.id} className="h-0 max-h-48 w-full grow" />
+            <InstrumentThumb id={i.id} skin={skinOf(i.id)} className="h-0 max-h-48 w-full grow" />
             <span className="flex items-center gap-2 text-xl font-extrabold">
-              <Animal id={i.animal} className="size-11" />
+              <Animal id={i.animal} skin={skinOf(i.id)} className="size-11" />
               {i.name}
             </span>
           </button>
@@ -125,19 +128,25 @@ export function SongsScreen({ instrument, level, stats, profileId, settings, she
 
 const PRAISE = { 3: 'Cudownie zagrane!', 2: 'Świetnie Ci idzie!', 1: 'Brawo, próbuj dalej!' };
 
-export function ResultScreen({ set, result, settings, onAgain, onSongs }: {
+export function ResultScreen({ set, result, settings, skin, unlocked, perfect, onSkin, onAgain, onSongs }: {
   set: PlaySet;
   result: SessionResult;
   settings: Settings;
+  skin: SkinId;
+  /** Wygląd zdobyty tym wykonaniem. */
+  unlocked: SkinInfo | null;
+  perfect: number;
+  onSkin(skin: SkinId): void;
   onAgain(): void;
   onSongs(): void;
 }) {
   const stars = starsFor(result.accuracy);
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col items-center justify-center gap-4 p-4 text-center text-ink">
-      <Animal id={instrumentInfo(set.instrument).animal} className="dance size-32" />
+      <Animal id={instrumentInfo(set.instrument).animal} skin={skin} className="dance size-32" />
       <h1 className="text-3xl font-extrabold">{PRAISE[stars]}</h1>
       <Stars count={stars} className="star-in size-20" />
+      <SkinReward instrument={set.instrument} unlocked={unlocked} perfect={perfect} worn={unlocked?.id === skin} onWear={onSkin} />
       <div className="flex flex-wrap justify-center gap-3">
         <Button tone="primary" onClick={onAgain}>Jeszcze raz</Button>
         <Button tone="sun" onClick={onSongs}>Inna piosenka</Button>

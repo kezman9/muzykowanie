@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import type { AnimalId } from '../core';
+import type { AnimalId, SkinId } from '../core';
+import { outfit } from './Outfit';
 
 const INK = '#3b2a20';
 
@@ -109,11 +110,12 @@ const FACES: Record<AnimalId, ReactNode> = {
   ),
 };
 
-export function Animal({ id, className, label }: { id: AnimalId; className?: string; label?: string }) {
+export function Animal({ id, skin = 'classic', className = '', label }: { id: AnimalId; skin?: SkinId; className?: string; label?: string }) {
   return (
-    <svg viewBox="0 0 100 100" className={className} role={label ? 'img' : undefined} aria-label={label} aria-hidden={!label}>
+    <svg viewBox="0 0 100 100" className={`overflow-visible ${className}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={!label}>
       <g stroke={INK} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
         {FACES[id]}
+        {outfit(id, skin)}
       </g>
     </svg>
   );

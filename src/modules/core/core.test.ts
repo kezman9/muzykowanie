@@ -16,7 +16,8 @@ const ALLOWED: Record<string, string[]> = {
   visualizers: ['core', 'songs'],
   'duel-mode': ['core', 'songs', 'rhythm-engine'],
   stats: ['core', 'songs', 'rhythm-engine'],
-  ui: ['core', 'songs', 'audio-synth', 'rhythm-engine', 'visualizers', 'duel-mode', 'stats'],
+  skins: ['core'],
+  ui: ['skins', 'core', 'songs', 'audio-synth', 'rhythm-engine', 'visualizers', 'duel-mode', 'stats'],
 };
 
 describe('core', () => {

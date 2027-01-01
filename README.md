@@ -13,6 +13,7 @@ Na tablecie z Androidem otwórz adres w Chrome i wybierz z menu „Dodaj do ekra
 - 43 melodie z domeny publicznej, każda w trzech układach ([źródła](docs/SONGS.md)),
 - podgląd piosenki i tryb „Powtarzaj za mną”,
 - gra we dwoje z porównaniem wyników,
+- pięć wyglądów do zdobycia dla każdego instrumentu,
 - profile dzieci i statystyki zapisane tylko na urządzeniu.
 
 ## Dla programistów

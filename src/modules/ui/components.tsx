@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { INSTRUMENTS, LEVELS, type InstrumentId, type Level } from '../core';
+import { INSTRUMENTS, LEVELS, type InstrumentId, type Level, type SkinId } from '../core';
 import { InstrumentView, VIEW } from '../visualizers';
 
 type Tone = 'plain' | 'primary' | 'sun' | 'sky' | 'pink';
@@ -93,10 +93,10 @@ export const LevelChoice = ({ value, onChange }: { value: Level; onChange(level:
 );
 
 const noop = () => {};
-export function InstrumentThumb({ id, className }: { id: InstrumentId; className?: string }) {
+export function InstrumentThumb({ id, skin = 'classic', className }: { id: InstrumentId; skin?: SkinId; className?: string }) {
   return (
     <svg viewBox={`0 0 ${VIEW.width} ${VIEW.height}`} className={`pointer-events-none ${className ?? ''}`} aria-hidden>
-      <InstrumentView instrument={id} base={0} blacks={false} pressedMask={0} hintMask={0} fret={0} hintFret={null} labels={false}
+      <InstrumentView instrument={id} base={0} blacks={false} skin={skin} pressedMask={0} hintMask={0} fret={0} hintFret={null} labels={false}
         onPress={noop} onRelease={noop} onFretDown={noop} onFretUp={noop} />
     </svg>
   );

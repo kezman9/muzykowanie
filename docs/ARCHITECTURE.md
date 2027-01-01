@@ -11,6 +11,7 @@ ui ──► visualizers ──► songs ──► core
  ├──► audio-synth ──────┼──────► core
  ├──► rhythm-engine ────┼──────► core
  ├──► duel-mode ──► rhythm-engine, songs
+ ├──► skins ─────► core
  └──► stats ─────► rhythm-engine, songs
 ```
 

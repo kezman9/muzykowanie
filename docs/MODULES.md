@@ -9,9 +9,10 @@ Testy jednego modułu: `npx vitest run src/modules/<nazwa>`.
 | `songs` | katalog 43 piosenek i grupy tematyczne, trzy poziomy, układy na instrumenty, walidacja | `core` |
 | `audio-synth` | barwy sześciu instrumentów w Web Audio API, planowanie dźwięków | `core` |
 | `rhythm-engine` | ocena trafień, czekanie na dziecko, progi i etykiety, wynik | `core` |
-| `visualizers` | rysunki instrumentów i zwierzątek, nadchodzące nuty | `core`, `songs` |
+| `visualizers` | rysunki instrumentów i zwierzątek z wyglądami, nadchodzące nuty | `core`, `songs` |
 | `duel-mode` | tury dwóch graczy, losowanie zestawu, porównanie | `core`, `songs`, `rhythm-engine` |
-| `stats` | profile, historia prób, statystyki piosenki | `core`, `songs`, `rhythm-engine` |
+| `stats` | profile, historia prób, idealne piosenki, założone wyglądy | `core`, `songs`, `rhythm-engine` |
+| `skins` | wyglądy instrumentów, progi odblokowania | `core` |
 | `ui` | ekrany, nawigacja, motywy, ustawienia, pętla gry | wszystkie |
 
 ## Zapis piosenek
@@ -28,3 +29,14 @@ Długość liczona jest w jednostkach piosenki, a `beat` mówi, ile jednostek ma
 - **Trudny:** dwudźwięki na uderzeniach, a długie nuty dostają dodatkową odpowiedź.
 - **Perkusja** gra rytm, a melodia leci cicho w tle.
 - **Gitara:** progi ustawia aplikacja (łatwy), dziecko dotyka (średni) lub trzyma (trudny).
+
+## Wyglądy instrumentów
+
+Każdy instrument ma wygląd zwykły i pięć do zdobycia: Zimowy, Podwodny, Cukierkowy, Kosmiczny i Złoty.
+
+- Odblokowują je różne piosenki zagrane na tym instrumencie z dokładnością co najmniej 90%,
+  na dowolnym poziomie: kolejno 1, 3, 5, 8 i 12 piosenek.
+- Liczy się „Graj” i „Powtarzaj za mną”. Podgląd i gra we dwoje nie liczą się.
+- Każdy profil zbiera osobno. Zdobycze gościa przejmuje pierwszy profil.
+- Wygląd zmienia obudowę, ozdoby i strój zwierzątka, nigdy kolory dźwięków.
+- Nowy motyw: `SKIN_IDS` w `core`, próg w `skins`, rysunki w `visualizers/skins.tsx` i `Outfit.tsx`.
